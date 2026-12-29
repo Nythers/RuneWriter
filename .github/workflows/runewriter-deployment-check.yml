@@ -1,0 +1,58 @@
+name: RuneWriter production smoke tests
+
+on:
+  repository_dispatch:
+    types:
+      - vercel.deployment.ready
+  workflow_dispatch:
+    inputs:
+      deployment_url:
+        description: "Deployment URL to test (use the public production domain for a manual run)"
+        required: true
+        default: "https://runewriter.vercel.app"
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+  statuses: write
+
+concurrency:
+  group: runewriter-smoke-${{ github.event.client_payload.id || inputs.deployment_url || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  production-smoke-tests:
+    name: RuneWriter production smoke tests
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'repository_dispatch' &&
+       github.event.client_payload.project.id == 'prj_O2rr4ss9auLiyeFNGaI5PbDtYY5N' &&
+       github.event.client_payload.project.name == 'runewriter' &&
+       github.event.client_payload.environment == 'production')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      statuses: write
+      id-token: write
+    steps:
+      - name: Report pending status to Vercel
+        if: github.event_name == 'repository_dispatch'
+        uses: vercel/repository-dispatch/actions/status@30f760c6640485cd92f8c785ef361382555fb712
+        with:
+          name: RuneWriter production smoke tests
+
+      - name: Check out trusted test harness
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Validate deployed RuneWriter
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          DEPLOYMENT_URL: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.url || inputs.deployment_url }}
+          CLIENT_PAYLOAD: ${{ toJson(github.event.client_payload) }}
+        run: node .github/scripts/runewriter-smoke-test.mjs

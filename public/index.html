@@ -150,8 +150,6 @@
   @media(max-width:850px){.main{grid-template-columns:300px minmax(0,1fr)}aside{padding:14px 12px}.toolbar{padding:9px 12px}.stage{padding:20px 14px}}
   @media(max-width:650px){header{height:54px;flex-basis:54px;padding:0 13px}.main{display:flex;flex-direction:column}aside{flex:0 0 42%;height:42%;max-height:42%;padding:12px 12px 16px;overflow-y:auto}.workspace{flex:1;min-height:0}.toolbar{flex-wrap:wrap;gap:8px}.toolbar-actions{gap:5px}.preview-heading{min-width:100%}.stage{min-height:0;padding:14px 9px 30px}.toolbar-divider{display:none}}
 
-  @font-face{font-family:'RuneWriterElf';src:url('/fonts/elf.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap}
-  @font-face{font-family:'RuneWriterHumblewood';src:url('/fonts/humblewood.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap}
   .built-in-font-field{margin-bottom:11px}
 </style>
 </head>
@@ -792,41 +790,53 @@ Hello, world!
   const BUILT_IN_FONTS = {
     elf: { family: 'RuneWriterElf', label: 'Elf · Tengwar Annatar', fileName: 'Built-in: elf.ttf' },
     humblewood: { family: 'RuneWriterHumblewood', label: 'Humblewood · HPPHumblescratch', fileName: 'Built-in: humblewood.otf' },
+    system: { family: 'Georgia',  const BUILT_IN_FONTS = {
+    elf: { family: 'RuneWriterElf', url: '/fonts/elf.ttf', label: 'Elf · Tengwar Annatar', fileName: 'Built-in: elf.ttf' },
+    humblewood: { family: 'RuneWriterHumblewood', url: '/fonts/humblewood.otf', label: 'Humblewood · HPPHumblescratch', fileName: 'Built-in: humblewood.otf' },
     system: { family: 'Georgia', label: 'System serif', fileName: 'System serif' }
   };
-  async function useBuiltInFont(key, announce=true){
+  const builtInFontFaces = new Map();
+  async function ensureBuiltInFont(key){
+    const preset = BUILT_IN_FONTS[key];
+    if(!preset || key === 'system') return null;
+    const cached = builtInFontFaces.get(key);
+    if(cached && cached.status === 'loaded') return cached;
+    const response = await fetch(preset.url, { cache: 'force-cache' });
+    if(!response.ok) throw new Error(`Font request failed: ${response.status} ${preset.url}`);
+    const bytes = await response.arrayBuffer();
+    if(!bytes.byteLength) throw new Error(`Font file is empty: ${preset.url}`);
+    const face = new FontFace(preset.family, bytes, { style: 'normal', weight: '400' });
+    await face.load();
+    document.fonts.add(face);
+    builtInFontFaces.set(key, face);
+    return face;
+  }
+  async function useBuiltInFont(key,announce=true){
     const preset = BUILT_IN_FONTS[key];
     if(!preset) return;
     if(fontFace){document.fonts.delete(fontFace);fontFace=null;}
     if(fontUrl){URL.revokeObjectURL(fontUrl);fontUrl=null;}
-    fontFamily = preset.family;
     try{
-      await document.fonts.load(`${Number(els.fontSize.value)*96/72}px "${fontFamily}"`);
-      if(key !== 'system' && !document.fonts.check(`${Number(els.fontSize.value)*96/72}px "${fontFamily}"`)){
-        throw new Error('Font face did not become available.');
-      }
+      if(key !== 'system') await ensureBuiltInFont(key);
+      fontFamily = preset.family;
+      await document.fonts.load(`${Number(els.fontSize.value)*96/72}px "${fontFamily}"`, ' ');
       els.fileName.textContent = preset.fileName;
-      els.fontDot.classList.add('ok');
-      els.fontStatus.textContent = preset.label + ' ready';
+      els.fontDot.classList.toggle('ok', key !== 'system');
+      els.fontStatus.textContent = key === 'system' ? 'Using system serif font' : preset.label + ' ready';
       renderPreview();
       if(announce) notify(preset.label + ' selected.');
     }catch(error){
-      console.error(error);
+      console.error('RuneWriter built-in font load failed:', error);
       fontFamily = 'Georgia';
       els.builtInFont.value = 'system';
       els.fileName.textContent = 'System serif';
       els.fontDot.classList.remove('ok');
       els.fontStatus.textContent = 'Built-in font unavailable; using system serif';
       renderPreview();
-      if(announce) notify('Could not load that font. Using the system serif instead.');
+      if(announce) notify('Could not load that font. Use the font files in public/fonts and refresh.');
     }
   }
-  async function loadFont(file){
-    if(!file) return;
-    const ext=(file.name.split('.').pop()||'').toLowerCase();
-    if(!['ttf','otf','woff','woff2'].includes(ext)){notify('Please choose a TTF, OTF, WOFF, or WOFF2 font.');return;}
-    const safeFamily='RuneWriterUploadedFont';
-    try{
+
       if(fontFace){document.fonts.delete(fontFace);fontFace=null;}
       if(fontUrl){URL.revokeObjectURL(fontUrl);fontUrl=null;}
       fontUrl=URL.createObjectURL(file);

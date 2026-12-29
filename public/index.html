@@ -834,7 +834,16 @@ Hello, world!
     }
   }
 
-      if(fontFace){document.fonts.delete(fontFace);fontFace=null;}
+async function loadFont(file){
+    if(!file) return;
+    const ext=(file.name.split('.').pop()||'').toLowerCase();
+    if(!['ttf','otf','woff','woff2'].includes(ext)){
+      notify('Please choose a TTF, OTF, WOFF, or WOFF2 font.');
+      return;
+    }
+    const safeFamily='RuneWriterUploadedFont';
+    try{
+
       if(fontUrl){URL.revokeObjectURL(fontUrl);fontUrl=null;}
       fontUrl=URL.createObjectURL(file);
       const face=new FontFace(safeFamily,`url("${fontUrl}")`);

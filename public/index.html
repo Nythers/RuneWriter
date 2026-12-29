@@ -149,6 +149,10 @@
   button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   @media(max-width:850px){.main{grid-template-columns:300px minmax(0,1fr)}aside{padding:14px 12px}.toolbar{padding:9px 12px}.stage{padding:20px 14px}}
   @media(max-width:650px){header{height:54px;flex-basis:54px;padding:0 13px}.main{display:flex;flex-direction:column}aside{flex:0 0 42%;height:42%;max-height:42%;padding:12px 12px 16px;overflow-y:auto}.workspace{flex:1;min-height:0}.toolbar{flex-wrap:wrap;gap:8px}.toolbar-actions{gap:5px}.preview-heading{min-width:100%}.stage{min-height:0;padding:14px 9px 30px}.toolbar-divider{display:none}}
+
+  @font-face{font-family:'RuneWriterElf';src:url('/fonts/elf.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap}
+  @font-face{font-family:'RuneWriterHumblewood';src:url('/fonts/humblewood.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap}
+  .built-in-font-field{margin-bottom:11px}
 </style>
 </head>
 <body>
@@ -161,6 +165,15 @@
     <aside aria-label="Document controls">
       <section class="section font-section">
         <div class="section-heading"><h2 class="section-title">Typeface</h2><span class="section-meta">TTF · OTF · WOFF</span></div>
+        <div class="field built-in-font-field">
+          <label for="builtInFont">Built-in font</label>
+          <select id="builtInFont">
+            <option value="elf">Elf · Tengwar Annatar</option>
+            <option value="humblewood">Humblewood · HPPHumblescratch</option>
+            <option value="system">System serif</option>
+            <option value="custom" disabled>Custom uploaded font</option>
+          </select>
+        </div>
         <div class="upload" id="dropZone">
           <div class="font-upload-copy"><strong>Use a custom font</strong><span class="hint">Drop a file here or select one from your device.</span></div>
           <button class="btn small" id="chooseFont" type="button">Choose font</button>
@@ -280,6 +293,7 @@ Hello, world!
 (() => {
   const $ = id => document.getElementById(id);
   const els = {
+    builtInFont:$('builtInFont'),
     fontFile:$('fontFile'),chooseFont:$('chooseFont'),dropZone:$('dropZone'),fileName:$('fileName'),fontDot:$('fontDot'),fontStatus:$('fontStatus'),
     textInput:$('textInput'),paperSize:$('paperSize'),orientation:$('orientation'),fontSize:$('fontSize'),fontSizeOut:$('fontSizeOut'),lineHeight:$('lineHeight'),lineHeightOut:$('lineHeightOut'),margin:$('margin'),marginOut:$('marginOut'),alignment:$('alignment'),textColor:$('textColor'),paperStyle:$('paperStyle'),inkStyle:$('inkStyle'),textureStrength:$('textureStrength'),textureStrengthOut:$('textureStrengthOut'),inkStrength:$('inkStrength'),inkStrengthOut:$('inkStrengthOut'),lineWobble:$('lineWobble'),lineWobbleOut:$('lineWobbleOut'),
     stampImage:$('stampImage'),stampText:$('stampText'),stampColor:$('stampColor'),stampSize:$('stampSize'),stampOpacity:$('stampOpacity'),stampRotation:$('stampRotation'),addStampBtn:$('addStampBtn'),removeStampBtn:$('removeStampBtn'),previewPages:$('previewPages'),pageInfo:$('pageInfo'),writeBtn:$('writeBtn'),restartWriteBtn:$('restartWriteBtn'),writeSpeed:$('writeSpeed'),writeSpeedOut:$('writeSpeedOut'),pdfBtn:$('pdfBtn'),pngBtn:$('pngBtn'),sampleBtn:$('sampleBtn'),clearBtn:$('clearBtn'),printRoot:$('printRoot'),toast:$('toast')
@@ -727,9 +741,7 @@ Hello, world!
     });
   }
   async function waitForFont(){
-    if(fontFace){
-      try{await document.fonts.load(`${Number(els.fontSize.value)*96/72}px "${fontFamily}"`);}catch(e){}
-    }
+    try{await document.fonts.load(`${Number(els.fontSize.value)*96/72}px "${fontFamily}"`);}catch(e){}
   }
   async function exportPdf(){
     await waitForFont();
@@ -777,6 +789,38 @@ Hello, world!
       notify('PNG exported with the selected paper and ink effects.');
     },'image/png');
   }
+  const BUILT_IN_FONTS = {
+    elf: { family: 'RuneWriterElf', label: 'Elf · Tengwar Annatar', fileName: 'Built-in: elf.ttf' },
+    humblewood: { family: 'RuneWriterHumblewood', label: 'Humblewood · HPPHumblescratch', fileName: 'Built-in: humblewood.otf' },
+    system: { family: 'Georgia', label: 'System serif', fileName: 'System serif' }
+  };
+  async function useBuiltInFont(key, announce=true){
+    const preset = BUILT_IN_FONTS[key];
+    if(!preset) return;
+    if(fontFace){document.fonts.delete(fontFace);fontFace=null;}
+    if(fontUrl){URL.revokeObjectURL(fontUrl);fontUrl=null;}
+    fontFamily = preset.family;
+    try{
+      await document.fonts.load(`${Number(els.fontSize.value)*96/72}px "${fontFamily}"`);
+      if(key !== 'system' && !document.fonts.check(`${Number(els.fontSize.value)*96/72}px "${fontFamily}"`)){
+        throw new Error('Font face did not become available.');
+      }
+      els.fileName.textContent = preset.fileName;
+      els.fontDot.classList.add('ok');
+      els.fontStatus.textContent = preset.label + ' ready';
+      renderPreview();
+      if(announce) notify(preset.label + ' selected.');
+    }catch(error){
+      console.error(error);
+      fontFamily = 'Georgia';
+      els.builtInFont.value = 'system';
+      els.fileName.textContent = 'System serif';
+      els.fontDot.classList.remove('ok');
+      els.fontStatus.textContent = 'Built-in font unavailable; using system serif';
+      renderPreview();
+      if(announce) notify('Could not load that font. Using the system serif instead.');
+    }
+  }
   async function loadFont(file){
     if(!file) return;
     const ext=(file.name.split('.').pop()||'').toLowerCase();
@@ -792,12 +836,14 @@ Hello, world!
       els.fileName.textContent=file.name;
       els.fontDot.classList.add('ok');
       els.fontStatus.textContent='Custom font loaded and ready';
+      els.builtInFont.value='custom';
       renderPreview();notify('Font loaded. Your writing now uses it.');
     }catch(error){
       console.error(error);
       notify('The font could not be loaded. Try a valid TTF or OTF file.');
     }
   }
+  els.builtInFont.addEventListener('change',()=>useBuiltInFont(els.builtInFont.value));
   els.chooseFont.addEventListener('click',()=>els.fontFile.click());
   els.fontFile.addEventListener('change',e=>loadFont(e.target.files[0]));
   ['dragenter','dragover'].forEach(name=>els.dropZone.addEventListener(name,e=>{e.preventDefault();els.dropZone.classList.add('drag');}));
@@ -818,6 +864,7 @@ Hello, world!
   els.clearBtn.addEventListener('click',()=>{els.textInput.value='';renderPreview();els.textInput.focus();});
   window.addEventListener('beforeprint',()=>{if(!els.printRoot.children.length)makePrintPages();});
   renderPreview();
+  useBuiltInFont(els.builtInFont.value,false);
   parchmentImagePromise.then(()=>{paperCache.clear();renderPreview();});
 })();
 </script>

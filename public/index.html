@@ -164,6 +164,37 @@
   @media(max-width:650px){header{height:54px;flex-basis:54px;padding:0 13px}.main{display:flex;flex-direction:column}aside{flex:0 0 42%;height:42%;max-height:42%;padding:12px 12px 16px;overflow-y:auto}.workspace{flex:1;min-height:0}.toolbar{flex-wrap:wrap;gap:8px}.toolbar-actions{gap:5px}.preview-heading{min-width:100%}.stage{min-height:0;padding:14px 9px 30px}.toolbar-divider{display:none}}
 
   .built-in-font-field{margin-bottom:11px}
+
+  /* Organized settings navigation */
+  aside{display:flex;flex-direction:column;gap:14px;padding:14px 14px 24px}
+  .primary-tabs{position:sticky;top:-14px;z-index:4;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:7px 0 9px;background:#15181a;border-bottom:1px solid var(--line)}
+  .primary-tab,.secondary-tab,.tertiary-tab{min-width:0;border:1px solid transparent;border-radius:8px;background:transparent;color:#aab3ba;font:inherit;font-weight:600;font-size:12px;line-height:1.2;padding:10px 8px;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+  .primary-tab:hover,.secondary-tab:hover,.tertiary-tab:hover{background:#202529;color:#f0f2f3}
+  .primary-tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .primary-panel{min-width:0}
+  .secondary-tabs{display:flex;gap:5px;margin:0 0 16px;padding:4px;background:#111416;border:1px solid #292f34;border-radius:9px}
+  .secondary-tab{flex:1;padding:9px 8px}
+  .secondary-tab[aria-selected="true"]{background:#30363b;border-color:#424a50;color:#f0f1f2}
+  .tertiary-tabs{display:flex;gap:5px;margin:0 0 14px;padding:3px;border-bottom:1px solid #30363b;overflow-x:auto;scrollbar-width:thin}
+  .tertiary-tab{flex:1;white-space:nowrap;padding:8px 9px;border-radius:7px}
+  .tertiary-tab[aria-selected="true"]{background:#292f33;border-color:#42494f;color:var(--accent)}
+  .secondary-panel,.tertiary-panel{min-width:0}
+  .primary-panel[hidden],.secondary-panel[hidden],.tertiary-panel[hidden]{display:none!important}
+  .primary-panel .section{margin-bottom:0}
+  .secondary-panel .tool-disclosure{border-top:0}
+  .secondary-panel .tool-disclosure>summary{padding-top:0}
+  .tertiary-panel .stamp-tools{margin-top:6px}
+  .tertiary-panel .stamp-actions{display:grid;grid-template-columns:1fr 1fr}
+  .tertiary-panel .stamp-actions #removeStampBtn{grid-column:1/-1}
+  .primary-tab:focus-visible,.secondary-tab:focus-visible,.tertiary-tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  @media(max-width:650px){
+    aside{flex:0 0 46%;height:46%;max-height:46%;gap:10px;padding:10px 10px 14px}
+    .primary-tabs{top:-10px;gap:4px}
+    .primary-tab{padding:9px 4px;font-size:11px}
+    .secondary-tabs{margin-bottom:12px}
+    .secondary-tab,.tertiary-tab{font-size:11px;padding:8px 5px}
+  }
+
 </style>
 </head>
 <body>
@@ -173,8 +204,28 @@
     <div class="header-actions"><button class="btn ghost small" id="clearBtn" type="button" title="Clear the current document">Clear</button></div>
   </header>
   <div class="main">
-    <aside aria-label="Document controls">
-      <section class="section font-section">
+    <aside aria-label="RuneWriter settings">
+  <nav class="primary-tabs" role="tablist" aria-label="Main settings">
+    <button class="primary-tab is-active" type="button" role="tab" id="tab-compose" aria-controls="panel-compose" aria-selected="true" data-primary-tab="compose">Compose</button>
+    <button class="primary-tab" type="button" role="tab" id="tab-page" aria-controls="panel-page" aria-selected="false" data-primary-tab="page">Page</button>
+    <button class="primary-tab" type="button" role="tab" id="tab-tools" aria-controls="panel-tools" aria-selected="false" data-primary-tab="tools">Tools</button>
+  </nav>
+  <section class="primary-panel" role="tabpanel" id="panel-compose" aria-labelledby="tab-compose" data-primary-panel="compose">
+    <nav class="secondary-tabs" role="tablist" aria-label="Compose sections">
+      <button class="secondary-tab is-active" type="button" role="tab" id="subtab-writing" aria-controls="subpanel-writing" aria-selected="true" data-tabset="compose" data-tab="writing">Writing</button>
+      <button class="secondary-tab" type="button" role="tab" id="subtab-typeface" aria-controls="subpanel-typeface" aria-selected="false" data-tabset="compose" data-tab="typeface">Typeface</button>
+    </nav>
+    <div class="secondary-panel" role="tabpanel" id="subpanel-writing" aria-labelledby="subtab-writing" data-panel-set="compose" data-panel="writing"><section class="section write-section">
+        <div class="section-heading"><h2 class="section-title">Your text</h2><span class="section-meta">Live preview</span></div>
+        <div class="field">
+          <textarea id="textInput" spellcheck="false" placeholder="Start writing here. Upload your rune font to see the text transformed.">The quick brown fox jumps over the lazy dog.
+
+Hello, world!
+0123456789</textarea>
+          <p class="hint">Line breaks are preserved. The font changes the appearance, not the underlying text.</p>
+        </div>
+      </section></div>
+    <div class="secondary-panel" role="tabpanel" id="subpanel-typeface" aria-labelledby="subtab-typeface" data-panel-set="compose" data-panel="typeface" hidden><section class="section font-section">
         <div class="section-heading"><h2 class="section-title">Typeface</h2><span class="section-meta">TTF · OTF · WOFF</span></div>
         <div class="field built-in-font-field">
           <label for="builtInFont">Built-in font</label>
@@ -193,20 +244,14 @@
         </div>
         <div class="font-status"><span class="dot" id="fontDot"></span><span id="fontStatus">Using a default serif font</span></div>
         <p class="hint privacy-hint">Font files stay in this browser tab; they are not uploaded.</p>
-      </section>
-
-      <section class="section write-section">
-        <div class="section-heading"><h2 class="section-title">Your text</h2><span class="section-meta">Live preview</span></div>
-        <div class="field">
-          <textarea id="textInput" spellcheck="false" placeholder="Start writing here. Upload your rune font to see the text transformed.">The quick brown fox jumps over the lazy dog.
-
-Hello, world!
-0123456789</textarea>
-          <p class="hint">Line breaks are preserved. The font changes the appearance, not the underlying text.</p>
-        </div>
-      </section>
-
-      <section class="section layout-section">
+      </section></div>
+  </section>
+  <section class="primary-panel" role="tabpanel" id="panel-page" aria-labelledby="tab-page" data-primary-panel="page" hidden>
+    <nav class="secondary-tabs" role="tablist" aria-label="Page sections">
+      <button class="secondary-tab is-active" type="button" role="tab" id="subtab-layout" aria-controls="subpanel-layout" aria-selected="true" data-tabset="page" data-tab="layout">Layout</button>
+      <button class="secondary-tab" type="button" role="tab" id="subtab-surface" aria-controls="subpanel-surface" aria-selected="false" data-tabset="page" data-tab="surface">Paper & ink</button>
+    </nav>
+    <div class="secondary-panel" role="tabpanel" id="subpanel-layout" aria-labelledby="subtab-layout" data-panel-set="page" data-panel="layout"><section class="section layout-section">
         <div class="section-heading"><h2 class="section-title">Page</h2><span class="section-meta">Layout</span></div>
         <div class="row field">
           <div><label for="paperSize">Paper size</label><select id="paperSize"><option value="A4">A4</option><option value="A5">A5</option><option value="Letter">US Letter</option><option value="Legal">US Legal</option></select></div>
@@ -220,9 +265,12 @@ Hello, world!
           <div><label for="alignment">Text alignment</label><select id="alignment"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></div>
           <div><label for="textColor">Ink color</label><input id="textColor" type="color" value="#171717"></div>
         </div>
-        <details class="advanced-settings">
-          <summary>More page settings</summary>
-          <div class="details-content">
+        
+      </section></div>
+    <div class="secondary-panel" role="tabpanel" id="subpanel-surface" aria-labelledby="subtab-surface" data-panel-set="page" data-panel="surface" hidden>
+      <section class="section surface-section">
+        <div class="section-heading"><h2 class="section-title">Paper & ink</h2><span class="section-meta">Appearance</span></div>
+        <div class="details-content">
             <div class="field">
               <div class="range-line"><label for="lineHeight">Line spacing</label><output id="lineHeightOut">1.4×</output></div>
               <input id="lineHeight" type="range" min="1" max="2" step="0.1" value="1.4">
@@ -247,12 +295,15 @@ Hello, world!
               <p class="hint">A subtle uneven baseline. Set to 0 for straight lines.</p>
             </div>
           </div>
-        </details>
       </section>
-
-      <details class="tool-disclosure section">
-        <summary><span>Quill writing</span><span class="section-meta">Animation</span></summary>
-        <div class="details-content">
+    </div>
+  </section>
+  <section class="primary-panel" role="tabpanel" id="panel-tools" aria-labelledby="tab-tools" data-primary-panel="tools" hidden>
+    <nav class="secondary-tabs" role="tablist" aria-label="Tools sections">
+      <button class="secondary-tab is-active" type="button" role="tab" id="subtab-quill" aria-controls="subpanel-quill" aria-selected="true" data-tabset="tools" data-tab="quill">Quill writing</button>
+      <button class="secondary-tab" type="button" role="tab" id="subtab-stamps" aria-controls="subpanel-stamps" aria-selected="false" data-tabset="tools" data-tab="stamps">Stamps</button>
+    </nav>
+    <div class="secondary-panel" role="tabpanel" id="subpanel-quill" aria-labelledby="subtab-quill" data-panel-set="tools" data-panel="quill"><div class="details-content">
           <div class="row field">
             <button class="btn primary" id="writeBtn" type="button">Write with quill</button>
             <button class="btn" id="restartWriteBtn" type="button">Restart</button>
@@ -262,20 +313,17 @@ Hello, world!
             <input id="writeSpeed" type="range" min="1" max="28" value="12">
           </div>
           <p class="hint" id="writeHint">Watch a feather quill reveal the text one character at a time. Exports show the completed page.</p>
-        </div>
-      </details>
-
-      <details class="tool-disclosure section">
-        <summary><span>Stamps</span><span class="section-meta">Images & seals</span></summary>
-        <div class="details-content">
-          <div class="field"><label for="stampImage">Upload stamp image</label><input id="stampImage" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml"></div>
-          <div class="field"><label for="stampPreset">Seal preset</label><select id="stampPreset">
+        </div></div>
+    <div class="secondary-panel" role="tabpanel" id="subpanel-stamps" aria-labelledby="subtab-stamps" data-panel-set="tools" data-panel="stamps" hidden>
+      <nav class="tertiary-tabs" role="tablist" aria-label="Stamp settings">
+        <button class="tertiary-tab is-active" type="button" role="tab" id="subtab-stamp-build" aria-controls="subpanel-stamp-build" aria-selected="true" data-tabset="stamps" data-tab="build">Build</button>
+        <button class="tertiary-tab" type="button" role="tab" id="subtab-stamp-lettering" aria-controls="subpanel-stamp-lettering" aria-selected="false" data-tabset="stamps" data-tab="lettering">Lettering</button>
+        <button class="tertiary-tab" type="button" role="tab" id="subtab-stamp-style" aria-controls="subpanel-stamp-style" aria-selected="false" data-tabset="stamps" data-tab="style">Style</button>
+      </nav>
+      <div class="tertiary-panel" role="tabpanel" id="subpanel-stamp-build" aria-labelledby="subtab-stamp-build" data-panel-set="stamps" data-panel="build"><div class="field"><label for="stampImage">Upload stamp image</label><input id="stampImage" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml"></div><div class="field"><label for="stampPreset">Seal preset</label><select id="stampPreset">
             <option value="official">Official · approval</option><option value="royal">Royal · decree</option><option value="arcane">Arcane · enchanted</option><option value="archive">Archive · records</option><option value="guild">Guild · craft mark</option><option value="wax">Candle wax · raised seal</option><option value="custom">Custom design</option>
-          </select></div>
-          <div class="field"><label for="stampMaterial">Material</label><select id="stampMaterial"><option value="ink">Ink impression</option><option value="wax">Candle wax</option></select></div>
-          <div class="field"><label for="stampText">Main wording</label><input id="stampText" type="text" maxlength="28" value="APPROVED" placeholder="e.g. ARCHIVE, SEALED"></div>
-          <div class="field"><label for="stampSubtext">Secondary wording</label><input id="stampSubtext" type="text" maxlength="36" value="OFFICIAL RECORD" placeholder="e.g. KINGDOM OF MAEVE"></div>
-          <details class="advanced-settings">
+          </select></div><div class="field"><label for="stampMaterial">Material</label><select id="stampMaterial"><option value="ink">Ink impression</option><option value="wax">Candle wax</option></select></div></div>
+      <div class="tertiary-panel" role="tabpanel" id="subpanel-stamp-lettering" aria-labelledby="subtab-stamp-lettering" data-panel-set="stamps" data-panel="lettering" hidden><div class="field"><label for="stampText">Main wording</label><input id="stampText" type="text" maxlength="28" value="APPROVED" placeholder="e.g. ARCHIVE, SEALED"></div><div class="field"><label for="stampSubtext">Secondary wording</label><input id="stampSubtext" type="text" maxlength="36" value="OFFICIAL RECORD" placeholder="e.g. KINGDOM OF MAEVE"></div><details class="advanced-settings">
             <summary>Secondary wording style</summary>
             <div class="stamp-tools">
               <div class="field"><label for="stampSubtextFont">Lettering</label><select id="stampSubtextFont"><option value="match">Use main lettering</option><option value="Georgia">Classic serif</option><option value="RuneWriterElf">Elf · Tengwar Annatar</option><option value="RuneWriterHumblewood">Humblewood · HPPHumblescratch</option><option value="Palatino Linotype">Inscription</option><option value="Trebuchet MS">Modern</option><option value="Courier New">Typewriter</option><option value="Arial Black">Bold sans</option></select></div>
@@ -284,8 +332,8 @@ Hello, world!
               <div class="field"><label for="stampSubtextTracking">Letter spacing</label><input id="stampSubtextTracking" type="range" min="0" max="4" step="0.25" value="1"></div>
               <div class="field"><label for="stampSubtextOffset">Vertical position</label><input id="stampSubtextOffset" type="range" min="12" max="40" step="1" value="26"></div>
             </div>
-          </details>
-          <div class="stamp-tools">
+          </details></div>
+      <div class="tertiary-panel" role="tabpanel" id="subpanel-stamp-style" aria-labelledby="subtab-stamp-style" data-panel-set="stamps" data-panel="style" hidden><div class="stamp-tools">
             <div class="field"><label for="stampShape">Seal shape</label><select id="stampShape"><option value="circle">Circle</option><option value="oval">Oval</option><option value="square">Square</option><option value="shield">Shield</option><option value="banner">Banner</option></select></div>
             <div class="field"><label for="stampBorder">Border style</label><select id="stampBorder"><option value="double">Double ring</option><option value="solid">Solid</option><option value="dashed">Dashed</option><option value="dotted">Dotted</option><option value="ornate">Ornate</option></select></div>
             <div class="field"><label for="stampSymbol">Emblem</label><select id="stampSymbol"><option value="✦">Four-point star</option><option value="✧">Outlined star</option><option value="❖">Diamond</option><option value="⚜">Fleur-de-lis</option><option value="✠">Cross</option><option value="☼">Sun</option><option value="☾">Moon</option><option value="⚒">Hammer</option><option value="none">No emblem</option></select></div>
@@ -296,12 +344,10 @@ Hello, world!
             <div class="field"><label for="stampTracking">Letter spacing</label><input id="stampTracking" type="range" min="0" max="4" step="0.5" value="1.5"></div>
             <div class="field"><label for="stampOpacity">Ink opacity</label><input id="stampOpacity" type="range" min="20" max="100" value="72"></div>
             <div class="field"><label for="stampRotation">Rotation</label><input id="stampRotation" type="range" min="-35" max="35" value="-12"></div>
-          </div>
-          <div class="row field stamp-actions"><button class="btn primary" id="addStampBtn" type="button">Add text seal</button><button class="btn" id="randomizeWaxBtn" type="button">Randomize wax</button><button class="btn" id="removeStampBtn" type="button">Remove selected</button></div>
-          <p class="hint">Select an existing seal to edit it. Drag seals to position them. Multiple seals and image stamps are supported and included in PDF and PNG exports.</p>
-        </div>
-      </details>
-    </aside>
+          </div><div class="row field stamp-actions"><button class="btn primary" id="addStampBtn" type="button">Add text seal</button><button class="btn" id="randomizeWaxBtn" type="button">Randomize wax</button><button class="btn" id="removeStampBtn" type="button">Remove selected</button></div><p class="hint">Select an existing seal to edit it. Drag seals to position them. Multiple seals and image stamps are supported and included in PDF and PNG exports.</p></div>
+    </div>
+  </section>
+</aside>
 
     <main class="workspace">
       <div class="toolbar">
@@ -1243,6 +1289,37 @@ async function loadFont(file){
   els.sampleBtn.addEventListener('click',()=>{els.textInput.value='The quick brown fox jumps over the lazy dog.\n\nABCDEFGHIJKLMNOPQRSTUVWXYZ\nabcdefghijklmnopqrstuvwxyz\n\n0123456789\n\nPunctuation: ! ? . ,';renderPreview();});
   els.clearBtn.addEventListener('click',()=>{els.textInput.value='';renderPreview();els.textInput.focus();});
   window.addEventListener('beforeprint',()=>{if(!els.printRoot.children.length)makePrintPages();});
+
+  // Accessible, nested navigation for the settings workspace.
+  function activatePrimaryTab(name){
+    document.querySelectorAll('[data-primary-tab]').forEach(btn=>{
+      const active=btn.dataset.primaryTab===name;
+      btn.setAttribute('aria-selected',String(active));
+      btn.classList.toggle('is-active',active);
+    });
+    document.querySelectorAll('[data-primary-panel]').forEach(panel=>{panel.hidden=panel.dataset.primaryPanel!==name;});
+  }
+  function activateSubtab(set,name){
+    document.querySelectorAll('[data-tabset="'+set+'"]').forEach(btn=>{
+      const active=btn.dataset.tab===name;
+      btn.setAttribute('aria-selected',String(active));
+      btn.classList.toggle('is-active',active);
+    });
+    document.querySelectorAll('[data-panel-set="'+set+'"]').forEach(panel=>{panel.hidden=panel.dataset.panel!==name;});
+  }
+  document.querySelectorAll('[data-primary-tab]').forEach(btn=>btn.addEventListener('click',()=>activatePrimaryTab(btn.dataset.primaryTab)));
+  document.querySelectorAll('[data-tabset]').forEach(btn=>btn.addEventListener('click',()=>activateSubtab(btn.dataset.tabset,btn.dataset.tab)));
+  document.querySelectorAll('[role="tablist"]').forEach(list=>{
+    list.addEventListener('keydown',event=>{
+      if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+      const tabs=[...list.querySelectorAll('[role="tab"]')],current=tabs.indexOf(document.activeElement);
+      if(current<0)return;
+      event.preventDefault();
+      const next=event.key==='Home'?0:event.key==='End'?tabs.length-1:(current+(event.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;
+      tabs[next].click();tabs[next].focus();
+    });
+  });
+
   renderPreview();
   useBuiltInFont(els.builtInFont.value,false);
   parchmentImagePromise.then(()=>{paperCache.clear();renderPreview();});

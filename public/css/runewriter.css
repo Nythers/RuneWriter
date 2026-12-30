@@ -193,3 +193,13 @@
     .secondary-tab,.tertiary-tab{font-size:11px;padding:8px 5px}
   }
 
+
+
+/* Interactive torn-paper edges */
+#tearPaperBtn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+#restorePaperBtn:disabled{opacity:.36;cursor:not-allowed}
+#previewPages.tear-mode .paper{cursor:crosshair}
+.paper.has-tears{filter:drop-shadow(0 2px 1px rgba(58,37,20,.25))}
+@media(max-width:650px){
+  .toolbar-actions{flex-wrap:wrap}
+}

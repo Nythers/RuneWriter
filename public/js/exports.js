@@ -10,6 +10,7 @@ function makePrintPages(){
       page.className='print-page';
       page.style.width=`${wMm}mm`;page.style.height=`${hMm}mm`;
       applyPaperBackground(page,l,pageIndex);
+      applyPaperTears(page,l,pageIndex);
       const body=document.createElement('div');
       body.className='print-body';
       body.style.left=`${marginMm}mm`;body.style.right=`${marginMm}mm`;body.style.top=`${marginMm}mm`;body.style.bottom=`${marginMm}mm`;
@@ -51,6 +52,15 @@ function makePrintPages(){
     ctx.font=`${l.fontPx}px "${l.family.replace(/"/g,'')}"`;
     l.pages.forEach((lines,pageIndex)=>{
       const yStart=pageIndex*l.hPx;
+      const tears=paperTears.get(pageIndex)||{};
+      const hasTears=Object.values(tears).some(value=>Number(value)>0);
+      ctx.save();
+      if(hasTears){
+        const edge=makeTornPaperPoints(l.wPx,l.hPx,tears,pageIndex);
+        ctx.beginPath();ctx.moveTo(edge[0].x,yStart+edge[0].y);
+        edge.slice(1).forEach(point=>ctx.lineTo(point.x,yStart+point.y));
+        ctx.closePath();ctx.clip();
+      }
       const paper=makePaperTexture(l.wPx,l.hPx,l.paperStyle,l.textureStrength,pageIndex+1);
       if(paper)ctx.drawImage(paper,0,yStart,l.wPx,l.hPx);
       else{ctx.fillStyle='#ffffff';ctx.fillRect(0,yStart,l.wPx,l.hPx);}
@@ -63,6 +73,7 @@ function makePrintPages(){
         drawInkLine(ctx,line,x,yStart+l.marginPx+lineIndex*l.linePx,l,(pageIndex+1)*100000+(lineIndex+1)*1000+41);
       });
       stamps.forEach(stamp=>drawStampCanvas(ctx,stamp,l,pageIndex));
+      ctx.restore();
     });
     canvas.toBlob(blob=>{
       if(!blob){notify('PNG export failed. Try fewer pages.');return;}

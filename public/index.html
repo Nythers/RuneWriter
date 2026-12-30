@@ -164,8 +164,10 @@ Hello, world!
       <div class="toolbar">
         <div class="preview-heading"><strong>Preview</strong><div class="toolbar-label" id="pageInfo">A4 · Portrait · 1 page</div></div>
         <div class="toolbar-actions">
-          <button class="btn ghost small" id="sampleBtn" type="button">Sample text</button>
+          <button class="btn small" id="tearPaperBtn" type="button" aria-pressed="false" title="Drag inward from a paper edge to create a rough torn edge">Tear paper</button>
+          <button class="btn ghost small" id="restorePaperBtn" type="button" disabled title="Restore all torn page edges">Restore edges</button>
           <span class="toolbar-divider" aria-hidden="true"></span>
+          <button class="btn ghost small" id="sampleBtn" type="button">Sample text</button>
           <button class="btn small" id="pdfBtn" type="button">Export PDF</button>
           <button class="btn primary small" id="pngBtn" type="button">Export PNG</button>
         </div>

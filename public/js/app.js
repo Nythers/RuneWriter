@@ -9,6 +9,28 @@ els.builtInFont.addEventListener('change',()=>useBuiltInFont(els.builtInFont.val
   bindSmoothColorPicker(els.stampColor,previewStampInkColor,()=>updateSelectedStampFromControls());
   els.writeSpeed.addEventListener('input',()=>{els.writeSpeedOut.textContent=`${els.writeSpeed.value} chars/s`;});
   els.addStampBtn.addEventListener('click',addStamp);
+  els.tearPaperBtn.addEventListener('click',()=>{
+    tearMode=!tearMode;
+    els.previewPages.classList.toggle('tear-mode',tearMode);
+    els.tearPaperBtn.textContent=tearMode?'Finish tearing':'Tear paper';
+    els.tearPaperBtn.setAttribute('aria-pressed',String(tearMode));
+    notify(tearMode?'Drag inward from any page edge. A short drag makes a small tear; a longer drag makes a deeper one.':'Tear mode finished.');
+  });
+  els.restorePaperBtn.addEventListener('click',()=>{
+    if(!paperTears.size)return;
+    paperTears.clear();
+    renderPreview();
+    notify('All torn edges have been restored.');
+  });
+  window.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&tearMode){
+      tearMode=false;
+      els.previewPages.classList.remove('tear-mode');
+      els.tearPaperBtn.textContent='Tear paper';
+      els.tearPaperBtn.setAttribute('aria-pressed','false');
+      notify('Tear mode finished.');
+    }
+  });
   els.randomizeWaxBtn.addEventListener('click',()=>{
     const stamp=stamps.find(item=>item.id===selectedStampId);
     if(!stamp||stamp.type==='image'){

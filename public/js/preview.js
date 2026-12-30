@@ -6,6 +6,7 @@ function renderPreview(){
     const layout = makeLayout();
     currentLayout = layout;
     els.previewPages.innerHTML = '';
+    els.previewPages.classList.toggle('tear-mode',tearMode);
     const {wPx,hPx,marginMm,wMm,hMm,fontPt,lineSpacing,fontPx,linePx,marginPx,pages,alignment,color,family} = layout;
     pages.forEach((lines,index)=>{
       const wrap = document.createElement('div');
@@ -16,6 +17,7 @@ function renderPreview(){
       paper.style.width = `${wPx}px`;
       paper.style.height = `${hPx}px`;
       applyPaperBackground(paper,layout,index);
+      applyPaperTears(paper,layout,index);
       const body = document.createElement('div');
       body.className = 'paper-body';
       body.style.left = `${marginPx}px`;
@@ -37,6 +39,7 @@ function renderPreview(){
       });
       paper.appendChild(body);
       stamps.filter(stamp=>stamp.page===index).forEach(stamp=>paper.appendChild(stampMarkup(stamp)));
+      bindPaperTearing(paper,index,layout);
       wrap.appendChild(paper);
       const caption = document.createElement('div');
       caption.className = 'page-caption';
@@ -56,4 +59,7 @@ function renderPreview(){
     els.writeSpeedOut.textContent = `${els.writeSpeed.value} chars/s`;
     writingNodes=Array.from(els.previewPages.querySelectorAll('.ink-char')).filter(node=>node.textContent!=='\u00a0');
     updateWriteButton();
+    els.tearPaperBtn.textContent=tearMode?'Finish tearing':'Tear paper';
+    els.tearPaperBtn.setAttribute('aria-pressed',String(tearMode));
+    els.restorePaperBtn.disabled=paperTears.size===0;
   }

@@ -203,3 +203,9 @@
 @media(max-width:650px){
   .toolbar-actions{flex-wrap:wrap}
 }
+
+/* More natural torn stock: close contact shadow and fine paper fibers. */
+.paper.has-tears,.print-page.has-tears{
+  filter:drop-shadow(0 1.5px 1px rgba(49,38,27,.18)) drop-shadow(0 3px 3px rgba(49,38,27,.20));
+}
+.torn-edge-detail{z-index:8;display:block}

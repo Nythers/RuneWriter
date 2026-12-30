@@ -155,28 +155,53 @@ function seeded(seed){
 
 
   // Build a jagged paper silhouette. The geometry is shared by preview, print and PNG.
-  function makeTornPaperPoints(width,height,tears={},pageIndex=0){
-    const w=Math.max(1,width),h=Math.max(1,height);
-    const step=Math.max(9,Math.min(18,Math.min(w,h)/58));
-    const offsets={top:11,right:23,bottom:37,left:53};
-    const depthAt=(edge,t,index)=>{
-      const depth=Number(tears[edge]||0);
-      if(depth<=0)return 0;
-      const segment=Math.round(t*(edge==='top'||edge==='bottom'?w:h)/step);
-      const random=seeded((pageIndex+1)*100003+offsets[edge]*701+segment*19+index*3);
-      const tooth=index%2===0?.36:1;
-      return 1.5+depth*(.20+random*.52+tooth*.22);
+  function tearNoise(position,wavelength,seed){
+    const value=position/wavelength,index=Math.floor(value),t=value-index;
+    const smooth=t*t*(3-2*t);
+    const a=seeded(seed+index*71+11),b=seeded(seed+(index+1)*71+11);
+    return (a+(b-a)*smooth)*2-1;
+  }
+  function makeTornPaperGeometry(width,height,tears={},pageIndex=0){
+    const w=Math.max(1,width),h=Math.max(1,height),step=2.8;
+    const edgeSeeds={top:11,right:23,bottom:37,left:53};
+    const points=[],edges={top:[],right:[],bottom:[],left:[]};
+    const edgePoint=(edge,d,offset)=>{
+      if(edge==='top')return {x:d,y:offset,nx:0,ny:1};
+      if(edge==='right')return {x:w-offset,y:d,nx:-1,ny:0};
+      if(edge==='bottom')return {x:w-d,y:h-offset,nx:0,ny:-1};
+      return {x:offset,y:h-d,nx:1,ny:0};
     };
-    const points=[];
-    let n=0;
-    for(let x=0;x<w;x+=step){points.push({x,y:depthAt('top',x/w,n++)});}
-    points.push({x:w,y:depthAt('top',1,n++)});
-    for(let y=step;y<h;y+=step){points.push({x:w-depthAt('right',y/h,n++),y});}
-    points.push({x:w-depthAt('right',1,n++),y:h});
-    for(let x=w-step;x>0;x-=step){points.push({x,y:h-depthAt('bottom',x/w,n++)});}
-    points.push({x:0,y:h-depthAt('bottom',0,n++)});
-    for(let y=h-step;y>0;y-=step){points.push({x:depthAt('left',y/h,n++),y});}
-    return points;
+    const addEdge=(edge,length,start=0)=>{
+      const depth=Math.max(0,Math.min(Number(tears[edge]||0),Math.min(w,h)*.12));
+      const seed=(pageIndex+1)*100003+edgeSeeds[edge]*701;
+      const count=Math.ceil((length-start)/step);
+      for(let i=0;i<=count;i++){
+        const d=Math.min(length,start+i*step);
+        let offset=0;
+        if(depth>0){
+          const coarse=tearNoise(d,54,seed+3);
+          const medium=tearNoise(d,16,seed+7);
+          const fine=tearNoise(d,4.6,seed+13);
+          const fiber=tearNoise(d,1.9,seed+19);
+          const tooth=seeded(seed+Math.round(d*2.7)+29);
+          offset=depth*(.64+coarse*.16+medium*.14+fine*.08)+fiber*1.25;
+          if(tooth>.986)offset+=1.5+tooth*1.8;
+          offset=Math.max(.6,offset);
+        }
+        const point=edgePoint(edge,d,offset);
+        const sample={...point,edge,d,depth,seed};
+        edges[edge].push(sample);
+        points.push({x:point.x,y:point.y});
+      }
+    };
+    addEdge('top',w,0);
+    addEdge('right',h,step);
+    addEdge('bottom',w,step);
+    addEdge('left',h,step);
+    return {points,edges};
+  }
+  function makeTornPaperPoints(width,height,tears={},pageIndex=0){
+    return makeTornPaperGeometry(width,height,tears,pageIndex).points;
   }
   function makeTornPaperClipPath(width,height,tears,pageIndex=0){
     const points=makeTornPaperPoints(width,height,tears,pageIndex);
@@ -196,20 +221,84 @@ function seeded(seed){
     element.style.webkitClipPath=clip;
     element.classList.add('has-tears');
   }
+  function createTornEdgeDetail(element,layout,pageIndex){
+    const tears=paperTears.get(pageIndex)||{};
+    if(!Object.values(tears).some(value=>Number(value)>0))return;
+    const geometry=makeTornPaperGeometry(layout.wPx,layout.hPx,tears,pageIndex);
+    const ns='http://www.w3.org/2000/svg';
+    const svg=document.createElementNS(ns,'svg');
+    svg.setAttribute('viewBox',`0 0 ${layout.wPx} ${layout.hPx}`);
+    svg.setAttribute('width',String(layout.wPx));
+    svg.setAttribute('height',String(layout.hPx));
+    svg.setAttribute('aria-hidden','true');
+    svg.classList.add('torn-edge-detail');
+    svg.style.cssText='position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none';
+    const addPath=(d,stroke,width,opacity)=>{
+      const path=document.createElementNS(ns,'path');
+      path.setAttribute('d',d);path.setAttribute('fill','none');
+      path.setAttribute('stroke',stroke);path.setAttribute('stroke-width',String(width));
+      path.setAttribute('stroke-opacity',String(opacity));
+      path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');
+      svg.appendChild(path);
+    };
+    for(const edge of ['top','right','bottom','left']){
+      const samples=geometry.edges[edge];
+      if(Number(tears[edge]||0)<=0||samples.length<2)continue;
+      const d=samples.map((p,i)=>(i?'L':'M')+p.x.toFixed(2)+' '+p.y.toFixed(2)).join(' ');
+      addPath(d,'#6d6256',2.4,.19);
+      addPath(d,'#fffdf8',.85,.52);
+      for(const p of samples){
+        const r=seeded(p.seed+Math.round(p.d*3.1)+43);
+        if(r>.57)continue;
+        const length=1.4+seeded(p.seed+Math.round(p.d*4.7)+47)*5.3;
+        const tangent=(seeded(p.seed+Math.round(p.d*5.9)+53)-.5)*1.9;
+        const x1=p.x+p.nx*.4,y1=p.y+p.ny*.4;
+        const x2=p.x+p.nx*length-p.ny*tangent;
+        const y2=p.y+p.ny*length+p.nx*tangent;
+        const color=seeded(p.seed+Math.round(p.d*7.3)+59)>.30?'#fffdf8':'#81766a';
+        addPath(`M${x1.toFixed(2)} ${y1.toFixed(2)} L${x2.toFixed(2)} ${y2.toFixed(2)}`,color,.35+seeded(p.seed+Math.round(p.d*8.1)+61)*.55,.12+seeded(p.seed+Math.round(p.d*9.7)+67)*.22);
+      }
+    }
+    element.appendChild(svg);
+  }
+  function drawTornPaperDetail(ctx,width,height,tears,pageIndex,yOffset=0){
+    const geometry=makeTornPaperGeometry(width,height,tears,pageIndex);
+    ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+    for(const edge of ['top','right','bottom','left']){
+      const samples=geometry.edges[edge];
+      if(Number(tears[edge]||0)<=0||samples.length<2)continue;
+      ctx.beginPath();
+      samples.forEach((p,i)=>{const x=p.x,y=p.y+yOffset;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
+      ctx.strokeStyle='rgba(77,65,52,.20)';ctx.lineWidth=2.4;ctx.stroke();
+      ctx.beginPath();
+      samples.forEach((p,i)=>{const x=p.x,y=p.y+yOffset;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
+      ctx.strokeStyle='rgba(255,253,248,.52)';ctx.lineWidth=.85;ctx.stroke();
+      for(const p of samples){
+        const r=seeded(p.seed+Math.round(p.d*3.1)+43);
+        if(r>.57)continue;
+        const length=1.4+seeded(p.seed+Math.round(p.d*4.7)+47)*5.3;
+        const tangent=(seeded(p.seed+Math.round(p.d*5.9)+53)-.5)*1.9;
+        const x1=p.x+p.nx*.4,y1=p.y+yOffset+p.ny*.4;
+        const x2=p.x+p.nx*length-p.ny*tangent;
+        const y2=p.y+yOffset+p.ny*length+p.nx*tangent;
+        const light=seeded(p.seed+Math.round(p.d*7.3)+59)>.30;
+        ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);
+        ctx.strokeStyle=light?'rgba(255,253,248,.28)':'rgba(88,75,61,.20)';
+        ctx.lineWidth=.35+seeded(p.seed+Math.round(p.d*8.1)+61)*.55;ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
   function bindPaperTearing(paper,pageIndex,layout){
     paper.addEventListener('pointerdown',event=>{
-      if(!tearMode||event.button!==0||event.target.closest('.seal-stamp,.image-stamp'))return;
+      if(!tearMode||event.button!==0||event.target.closest('.seal-stamp,.image-stamp,.torn-edge-detail'))return;
       const rect=paper.getBoundingClientRect();
       const x=event.clientX-rect.left,y=event.clientY-rect.top;
       const distances={top:y,right:rect.width-x,bottom:rect.height-y,left:x};
       const edge=Object.keys(distances).sort((a,b)=>distances[a]-distances[b])[0];
       const edgeZone=Math.min(52,Math.min(rect.width,rect.height)*.045);
-      if(distances[edge]>edgeZone){
-        notify('Start near a page edge, then drag inward to tear it.');
-        return;
-      }
-      event.preventDefault();
-      event.stopPropagation();
+      if(distances[edge]>edgeZone){notify('Start near a page edge, then drag inward to tear it.');return;}
+      event.preventDefault();event.stopPropagation();
       const startX=event.clientX,startY=event.clientY;
       const previous={...(paperTears.get(pageIndex)||{})};
       const maxDepth=Math.min(rect.width,rect.height)*.07;
@@ -229,16 +318,13 @@ function seeded(seed){
       const onMove=moveEvent=>{if(moveEvent.pointerId===event.pointerId)update(moveEvent);};
       const onUp=upEvent=>{
         if(upEvent.pointerId!==event.pointerId)return;
-        update(upEvent);
-        cleanup();
+        update(upEvent);cleanup();
         paperTears.set(pageIndex,{...previous,[edge]:Math.round(depth)});
-        renderPreview();
-        notify('The '+edge+' edge has been torn. Tear another edge or finish.');
+        renderPreview();notify('The '+edge+' edge has been torn. Tear another edge or finish.');
       };
       const onCancel=cancelEvent=>{
         if(cancelEvent.pointerId!==event.pointerId)return;
-        cleanup();
-        applyPaperTears(paper,layout,pageIndex,previous);
+        cleanup();applyPaperTears(paper,layout,pageIndex,previous);
       };
       paper.addEventListener('pointermove',onMove);
       paper.addEventListener('pointerup',onUp);

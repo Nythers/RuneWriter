@@ -39,6 +39,7 @@ function renderPreview(){
       });
       paper.appendChild(body);
       stamps.filter(stamp=>stamp.page===index).forEach(stamp=>paper.appendChild(stampMarkup(stamp)));
+      createTornEdgeDetail(paper,layout,index);
       bindPaperTearing(paper,index,layout);
       wrap.appendChild(paper);
       const caption = document.createElement('div');

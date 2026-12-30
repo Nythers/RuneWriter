@@ -21,6 +21,7 @@ function makePrintPages(){
       });
       page.appendChild(body);
       stamps.filter(stamp=>stamp.page===pageIndex).forEach(stamp=>page.appendChild(stampMarkup(stamp)));
+      createTornEdgeDetail(page,l,pageIndex);
       els.printRoot.appendChild(page);
     });
   }
@@ -73,6 +74,7 @@ function makePrintPages(){
         drawInkLine(ctx,line,x,yStart+l.marginPx+lineIndex*l.linePx,l,(pageIndex+1)*100000+(lineIndex+1)*1000+41);
       });
       stamps.forEach(stamp=>drawStampCanvas(ctx,stamp,l,pageIndex));
+      if(hasTears)drawTornPaperDetail(ctx,l.wPx,l.hPx,tears,pageIndex,yStart);
       ctx.restore();
     });
     canvas.toBlob(blob=>{

@@ -77,6 +77,10 @@
   .seal-stamp .stamp-symbol{position:absolute;top:8%;font-size:.20em;line-height:1}
   .seal-stamp .stamp-word{display:block;max-width:82%;overflow-wrap:anywhere;white-space:normal;font-weight:800;line-height:1.04}
   .seal-stamp .stamp-subtext{position:absolute;bottom:11%;max-width:78%;overflow-wrap:anywhere;font-size:.085em;letter-spacing:.10em;font-weight:700;line-height:1.05}
+  .seal-stamp.wax-seal{border-style:solid!important;mix-blend-mode:normal!important;filter:drop-shadow(0 2px 2px rgba(36,15,10,.22))}
+  .seal-stamp.wax-seal .stamp-symbol,.seal-stamp.wax-seal .stamp-word,.seal-stamp.wax-seal .stamp-subtext{text-shadow:0 1px 0 rgba(255,226,205,.44),0 -1px 0 rgba(52,12,12,.20)}
+  .seal-stamp.wax-seal .stamp-symbol{top:8%;font-size:.22em}
+  .seal-stamp.wax-seal .stamp-subtext{bottom:10%}
   .seal-stamp:active{cursor:grabbing}
   .stamp-tools{display:grid;grid-template-columns:1fr 1fr;gap:9px}
   .stamp-tools .field{margin:0}
@@ -265,8 +269,9 @@ Hello, world!
         <div class="details-content">
           <div class="field"><label for="stampImage">Upload stamp image</label><input id="stampImage" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml"></div>
           <div class="field"><label for="stampPreset">Seal preset</label><select id="stampPreset">
-            <option value="official">Official · approval</option><option value="royal">Royal · decree</option><option value="arcane">Arcane · enchanted</option><option value="archive">Archive · records</option><option value="guild">Guild · craft mark</option><option value="custom">Custom design</option>
+            <option value="official">Official · approval</option><option value="royal">Royal · decree</option><option value="arcane">Arcane · enchanted</option><option value="archive">Archive · records</option><option value="guild">Guild · craft mark</option><option value="wax">Candle wax · raised seal</option><option value="custom">Custom design</option>
           </select></div>
+          <div class="field"><label for="stampMaterial">Material</label><select id="stampMaterial"><option value="ink">Ink impression</option><option value="wax">Candle wax</option></select></div>
           <div class="field"><label for="stampText">Main wording</label><input id="stampText" type="text" maxlength="28" value="APPROVED" placeholder="e.g. ARCHIVE, SEALED"></div>
           <div class="field"><label for="stampSubtext">Secondary wording</label><input id="stampSubtext" type="text" maxlength="36" value="OFFICIAL RECORD" placeholder="e.g. KINGDOM OF MAEVE"></div>
           <div class="stamp-tools">
@@ -274,7 +279,7 @@ Hello, world!
             <div class="field"><label for="stampBorder">Border style</label><select id="stampBorder"><option value="double">Double ring</option><option value="solid">Solid</option><option value="dashed">Dashed</option><option value="dotted">Dotted</option><option value="ornate">Ornate</option></select></div>
             <div class="field"><label for="stampSymbol">Emblem</label><select id="stampSymbol"><option value="✦">Four-point star</option><option value="✧">Outlined star</option><option value="❖">Diamond</option><option value="⚜">Fleur-de-lis</option><option value="✠">Cross</option><option value="☼">Sun</option><option value="☾">Moon</option><option value="⚒">Hammer</option><option value="none">No emblem</option></select></div>
             <div class="field"><label for="stampFont">Lettering</label><select id="stampFont"><option value="Georgia">Classic serif</option><option value="Palatino Linotype">Inscription</option><option value="Trebuchet MS">Modern</option><option value="Courier New">Typewriter</option><option value="Arial Black">Bold sans</option></select></div>
-            <div class="field"><label for="stampColor">Stamp ink</label><input id="stampColor" type="color" value="#8b2525"></div>
+            <div class="field"><label for="stampColor">Ink / wax color</label><input id="stampColor" type="color" value="#8b2525"></div>
             <div class="field"><label for="stampSize">Diameter</label><input id="stampSize" type="range" min="48" max="150" value="104"></div>
             <div class="field"><label for="stampTextScale">Main text size</label><input id="stampTextScale" type="range" min="8" max="22" value="14"></div>
             <div class="field"><label for="stampTracking">Letter spacing</label><input id="stampTracking" type="range" min="0" max="4" step="0.5" value="1.5"></div>
@@ -312,7 +317,7 @@ Hello, world!
     builtInFont:$('builtInFont'),
     fontFile:$('fontFile'),chooseFont:$('chooseFont'),dropZone:$('dropZone'),fileName:$('fileName'),fontDot:$('fontDot'),fontStatus:$('fontStatus'),
     textInput:$('textInput'),paperSize:$('paperSize'),orientation:$('orientation'),fontSize:$('fontSize'),fontSizeOut:$('fontSizeOut'),lineHeight:$('lineHeight'),lineHeightOut:$('lineHeightOut'),margin:$('margin'),marginOut:$('marginOut'),alignment:$('alignment'),textColor:$('textColor'),paperStyle:$('paperStyle'),inkStyle:$('inkStyle'),textureStrength:$('textureStrength'),textureStrengthOut:$('textureStrengthOut'),inkStrength:$('inkStrength'),inkStrengthOut:$('inkStrengthOut'),lineWobble:$('lineWobble'),lineWobbleOut:$('lineWobbleOut'),
-    stampImage:$('stampImage'),stampPreset:$('stampPreset'),stampText:$('stampText'),stampSubtext:$('stampSubtext'),stampShape:$('stampShape'),stampBorder:$('stampBorder'),stampSymbol:$('stampSymbol'),stampFont:$('stampFont'),stampColor:$('stampColor'),stampSize:$('stampSize'),stampTextScale:$('stampTextScale'),stampTracking:$('stampTracking'),stampOpacity:$('stampOpacity'),stampRotation:$('stampRotation'),addStampBtn:$('addStampBtn'),removeStampBtn:$('removeStampBtn'),previewPages:$('previewPages'),pageInfo:$('pageInfo'),writeBtn:$('writeBtn'),restartWriteBtn:$('restartWriteBtn'),writeSpeed:$('writeSpeed'),writeSpeedOut:$('writeSpeedOut'),pdfBtn:$('pdfBtn'),pngBtn:$('pngBtn'),sampleBtn:$('sampleBtn'),clearBtn:$('clearBtn'),printRoot:$('printRoot'),toast:$('toast')
+    stampImage:$('stampImage'),stampPreset:$('stampPreset'),stampMaterial:$('stampMaterial'),stampText:$('stampText'),stampSubtext:$('stampSubtext'),stampShape:$('stampShape'),stampBorder:$('stampBorder'),stampSymbol:$('stampSymbol'),stampFont:$('stampFont'),stampColor:$('stampColor'),stampSize:$('stampSize'),stampTextScale:$('stampTextScale'),stampTracking:$('stampTracking'),stampOpacity:$('stampOpacity'),stampRotation:$('stampRotation'),addStampBtn:$('addStampBtn'),removeStampBtn:$('removeStampBtn'),previewPages:$('previewPages'),pageInfo:$('pageInfo'),writeBtn:$('writeBtn'),restartWriteBtn:$('restartWriteBtn'),writeSpeed:$('writeSpeed'),writeSpeedOut:$('writeSpeedOut'),pdfBtn:$('pdfBtn'),pngBtn:$('pngBtn'),sampleBtn:$('sampleBtn'),clearBtn:$('clearBtn'),printRoot:$('printRoot'),toast:$('toast')
   };
   let fontFamily = 'Georgia';
   let fontFace = null;
@@ -641,8 +646,16 @@ Hello, world!
     if(stamp.shape==='banner') return {w:size*1.28,h:size*.82};
     return {w:size,h:size};
   }
+  function shadeHex(hex,amount){
+    const raw=String(hex||'#8b2525').replace('#','');
+    const full=raw.length===3?raw.split('').map(ch=>ch+ch).join(''):raw;
+    const value=parseInt(full,16);if(!Number.isFinite(value))return hex||'#8b2525';
+    const channels=[(value>>16)&255,(value>>8)&255,value&255].map(channel=>Math.max(0,Math.min(255,Math.round(amount>=0?channel+(255-channel)*amount/100:channel*(1+amount/100)))));
+    return '#'+channels.map(channel=>channel.toString(16).padStart(2,'0')).join('');
+  }
   function stampSettingsFromControls(){
     return {
+      material:els.stampMaterial.value,
       text:els.stampText.value.trim()||'APPROVED',
       subtext:els.stampSubtext.value.trim(),
       shape:els.stampShape.value,
@@ -665,8 +678,9 @@ Hello, world!
   }
   function loadStampControls(stamp){
     if(!stamp||stamp.type==='image') return;
-    const defaults={subtext:'',shape:'circle',border:'double',symbol:'✦',font:'Georgia',textScale:14,tracking:1.5};
+    const defaults={material:'ink',subtext:'',shape:'circle',border:'double',symbol:'✦',font:'Georgia',textScale:14,tracking:1.5};
     const values={...defaults,...stamp};
+    els.stampMaterial.value=values.material||'ink';
     els.stampText.value=values.text||'';
     els.stampSubtext.value=values.subtext||'';
     els.stampShape.value=values.shape;
@@ -685,7 +699,8 @@ Hello, world!
     royal:{text:'ROYAL SEAL',subtext:'BY DECREE',shape:'shield',border:'ornate',symbol:'⚜',font:'Palatino Linotype',color:'#713b2c',textScale:13,tracking:2},
     arcane:{text:'ARCANE ORDER',subtext:'BOUND BY OATH',shape:'circle',border:'ornate',symbol:'✧',font:'Georgia',color:'#57406f',textScale:12,tracking:2.5},
     archive:{text:'ARCHIVED',subtext:'RECORDS OFFICE',shape:'square',border:'dashed',symbol:'❖',font:'Courier New',color:'#6e6252',textScale:13,tracking:1},
-    guild:{text:'GUILD MARK',subtext:'CRAFT & COMMERCE',shape:'oval',border:'double',symbol:'⚒',font:'Trebuchet MS',color:'#315b50',textScale:12,tracking:2}
+    guild:{text:'GUILD MARK',subtext:'CRAFT & COMMERCE',shape:'oval',border:'double',symbol:'⚒',font:'Trebuchet MS',color:'#315b50',textScale:12,tracking:2},
+    wax:{material:'wax',text:'SEALED',subtext:'BY CANDLELIGHT',shape:'circle',border:'ornate',symbol:'✦',font:'Palatino Linotype',color:'#a8322b',textScale:15,tracking:1.5}
   };
   function applyStampPreset(key){
     const preset=STAMP_PRESETS[key];
@@ -705,11 +720,20 @@ Hello, world!
     }
     const el=document.createElement('div');
     const dimensions=stampDimensions(stamp);
-    el.className='seal-stamp';el.dataset.stampId=String(stamp.id);el.dataset.shape=stamp.shape||'circle';el.dataset.border=stamp.border||'double';
+    const isWax=stamp.material==='wax';
+    el.className='seal-stamp'+(isWax?' wax-seal':'');el.dataset.stampId=String(stamp.id);el.dataset.shape=stamp.shape||'circle';el.dataset.border=stamp.border||'double';
     el.style.width=`${dimensions.w}px`;el.style.height=`${dimensions.h}px`;
     el.style.left=`${stamp.x*100}%`;el.style.top=`${stamp.y*100}%`;
     el.style.transform=`translate(-50%,-50%) rotate(${stamp.rotation}deg)`;
     el.style.color=stamp.color;el.style.opacity=String(stamp.opacity/100);
+    if(isWax){
+      const light=shadeHex(stamp.color,32),deep=shadeHex(stamp.color,-32),imprint=shadeHex(stamp.color,-48);
+      el.style.color=imprint;el.style.borderColor=light;el.style.borderWidth=`${Math.max(4,stamp.size*.045)}px`;el.style.borderStyle='solid';
+      el.style.background=`radial-gradient(ellipse at 29% 21%,rgba(255,255,255,.48),transparent 36%),radial-gradient(ellipse at 72% 83%,${deep},transparent 54%),linear-gradient(145deg,${light} 0%,${stamp.color} 48%,${deep} 100%)`;
+      el.style.boxShadow=`0 ${stamp.size*.045}px ${stamp.size*.075}px rgba(35,18,12,.38),inset 0 ${stamp.size*.035}px ${stamp.size*.04}px rgba(255,255,255,.32),inset 0 -${stamp.size*.055}px ${stamp.size*.08}px rgba(45,12,12,.32),inset 0 0 0 2px rgba(255,255,255,.18)`;
+      el.style.mixBlendMode='normal';
+      if(stamp.shape==='circle')el.style.borderRadius='48% 52% 51% 49% / 52% 47% 53% 48%';
+    }
     el.style.fontSize=`${stamp.size}px`;el.style.fontFamily=stamp.font||'Georgia';
     el.style.letterSpacing=`${Number(stamp.tracking)||0}px`;
     const symbol=document.createElement('span');symbol.className='stamp-symbol';symbol.textContent=stamp.symbol&&stamp.symbol!=='none'?stamp.symbol:'';
@@ -758,23 +782,42 @@ Hello, world!
     if(stamp.page!==pageIndex)return;
     if(stamp.type==='image'){const im=stamp.image;if(im&&im.complete&&im.naturalWidth){const x=stamp.x*l.wPx,y=stamp.y*l.hPx;ctx.save();ctx.translate(x,y);ctx.rotate(stamp.rotation*Math.PI/180);ctx.globalAlpha=stamp.opacity/100;ctx.drawImage(im,-stamp.size/2,-stamp.size/2,stamp.size,stamp.size);ctx.restore();}return;}
     const dimensions=stampDimensions(stamp),w=dimensions.w,h=dimensions.h;
-    const x=stamp.x*l.wPx,y=stamp.y*l.hPx;
+    const x=stamp.x*l.wPx,y=stamp.y*l.hPx,isWax=stamp.material==='wax';
     ctx.save();ctx.translate(x,y);ctx.rotate(stamp.rotation*Math.PI/180);ctx.globalAlpha=stamp.opacity/100;ctx.strokeStyle=stamp.color;ctx.fillStyle=stamp.color;ctx.lineWidth=Math.max(1.5,stamp.size*.022);
-    if(stamp.border==='dashed')ctx.setLineDash([stamp.size*.07,stamp.size*.045]);
-    else if(stamp.border==='dotted')ctx.setLineDash([stamp.size*.018,stamp.size*.055]);
-    traceStampShape(ctx,stamp.shape||'circle',w,h);ctx.stroke();
-    if(stamp.border==='double'||stamp.border==='ornate'){
-      ctx.setLineDash([]);ctx.lineWidth=Math.max(1,stamp.size*.012);
-      ctx.save();ctx.scale(.86,.86);traceStampShape(ctx,stamp.shape||'circle',w,h);ctx.stroke();ctx.restore();
+    if(isWax){
+      const light=shadeHex(stamp.color,32),deep=shadeHex(stamp.color,-32),imprint=shadeHex(stamp.color,-48);
+      const waxGradient=ctx.createLinearGradient(-w*.34,-h*.42,w*.38,h*.46);
+      waxGradient.addColorStop(0,light);waxGradient.addColorStop(.42,stamp.color);waxGradient.addColorStop(1,deep);
+      ctx.shadowColor='rgba(42,15,10,.38)';ctx.shadowBlur=stamp.size*.075;ctx.shadowOffsetY=stamp.size*.035;
+      traceStampShape(ctx,stamp.shape||'circle',w,h);ctx.fillStyle=waxGradient;ctx.strokeStyle=deep;ctx.lineWidth=Math.max(2,stamp.size*.035);ctx.fill();ctx.stroke();
+      ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+      ctx.save();ctx.scale(.86,.86);traceStampShape(ctx,stamp.shape||'circle',w,h);
+      const rim=ctx.createLinearGradient(0,-h*.42,0,h*.42);rim.addColorStop(0,'rgba(255,242,220,.68)');rim.addColorStop(.5,'rgba(255,255,255,.18)');rim.addColorStop(1,'rgba(55,13,13,.42)');
+      ctx.strokeStyle=rim;ctx.lineWidth=Math.max(1.5,stamp.size*.025);ctx.stroke();ctx.restore();
       if(stamp.border==='ornate'){
-        ctx.beginPath();ctx.arc(0,-h*.39,stamp.size*.025,0,Math.PI*2);ctx.arc(0,h*.39,stamp.size*.025,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle=light;
+        [-h*.39,h*.39].forEach(yPos=>{ctx.beginPath();ctx.arc(0,yPos,stamp.size*.025,0,Math.PI*2);ctx.fill();});
       }
+      ctx.fillStyle=imprint;ctx.strokeStyle=imprint;
+    }else{
+      if(stamp.border==='dashed')ctx.setLineDash([stamp.size*.07,stamp.size*.045]);
+      else if(stamp.border==='dotted')ctx.setLineDash([stamp.size*.018,stamp.size*.055]);
+      traceStampShape(ctx,stamp.shape||'circle',w,h);ctx.stroke();
+      if(stamp.border==='double'||stamp.border==='ornate'){
+        ctx.setLineDash([]);ctx.lineWidth=Math.max(1,stamp.size*.012);
+        ctx.save();ctx.scale(.86,.86);traceStampShape(ctx,stamp.shape||'circle',w,h);ctx.stroke();ctx.restore();
+        if(stamp.border==='ornate'){
+          ctx.beginPath();ctx.arc(0,-h*.39,stamp.size*.025,0,Math.PI*2);ctx.arc(0,h*.39,stamp.size*.025,0,Math.PI*2);ctx.fill();
+        }
+      }
+      ctx.fillStyle=stamp.color;ctx.strokeStyle=stamp.color;
     }
     ctx.setLineDash([]);
     const font=stamp.font||'Georgia';
     const mainSize=Math.max(8,stamp.size*(Number(stamp.textScale||14)/100));
     ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`bold ${mainSize}px "${font}"`;
     if('letterSpacing' in ctx)ctx.letterSpacing=`${Number(stamp.tracking)||0}px`;
+    if(isWax){ctx.shadowColor='rgba(255,226,205,.42)';ctx.shadowBlur=1;ctx.shadowOffsetY=-1;}
     const lines=stampTextLines(ctx,stamp.text,w*.62,3),lineH=mainSize*1.08;
     const centerY=stamp.subtext? -h*.025 : 0;
     lines.forEach((line,index)=>ctx.fillText(line,0,centerY+(index-(lines.length-1)/2)*lineH,w*.68));
@@ -1000,8 +1043,8 @@ async function loadFont(file){
   els.stampPreset.addEventListener('change',()=>{if(els.stampPreset.value!=='custom')applyStampPreset(els.stampPreset.value);});
   els.stampImage.addEventListener('change',()=>{const file=els.stampImage.files&&els.stampImage.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{const stamp={id:stampIdCounter++,type:'image',src:String(reader.result),image:new Image(),page:0,x:.82,y:.84,size:Number(els.stampSize.value)*1.35,opacity:Number(els.stampOpacity.value),rotation:Number(els.stampRotation.value)};stamp.image.src=stamp.src;stamps.push(stamp);selectedStampId=stamp.id;renderPreview();notify('Image stamp added. Drag it onto the paper to position it.');};reader.readAsDataURL(file);els.stampImage.value='';});
   els.removeStampBtn.addEventListener('click',()=>{if(selectedStampId===null){notify('Select a stamp on the page first.');return;}stamps=stamps.filter(s=>s.id!==selectedStampId);selectedStampId=null;renderPreview();notify('Stamp removed.');});
-  [els.stampText,els.stampSubtext,els.stampShape,els.stampBorder,els.stampSymbol,els.stampFont,els.stampColor,els.stampSize,els.stampTextScale,els.stampTracking,els.stampOpacity,els.stampRotation].forEach(el=>el.addEventListener('input',updateSelectedStampFromControls));
-  [els.stampShape,els.stampBorder,els.stampSymbol,els.stampFont].forEach(el=>el.addEventListener('change',updateSelectedStampFromControls));
+  [els.stampMaterial,els.stampText,els.stampSubtext,els.stampShape,els.stampBorder,els.stampSymbol,els.stampFont,els.stampColor,els.stampSize,els.stampTextScale,els.stampTracking,els.stampOpacity,els.stampRotation].forEach(el=>el.addEventListener('input',updateSelectedStampFromControls));
+  [els.stampMaterial,els.stampShape,els.stampBorder,els.stampSymbol,els.stampFont].forEach(el=>el.addEventListener('change',updateSelectedStampFromControls));
   els.writeBtn.addEventListener('click',toggleQuillWriting);
   els.restartWriteBtn.addEventListener('click',()=>beginQuillWriting(true));
   [els.paperStyle,els.inkStyle].forEach(el=>el.addEventListener('change',renderPreview));

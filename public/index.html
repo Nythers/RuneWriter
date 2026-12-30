@@ -275,6 +275,16 @@ Hello, world!
           <div class="field"><label for="stampMaterial">Material</label><select id="stampMaterial"><option value="ink">Ink impression</option><option value="wax">Candle wax</option></select></div>
           <div class="field"><label for="stampText">Main wording</label><input id="stampText" type="text" maxlength="28" value="APPROVED" placeholder="e.g. ARCHIVE, SEALED"></div>
           <div class="field"><label for="stampSubtext">Secondary wording</label><input id="stampSubtext" type="text" maxlength="36" value="OFFICIAL RECORD" placeholder="e.g. KINGDOM OF MAEVE"></div>
+          <details class="advanced-settings">
+            <summary>Secondary wording style</summary>
+            <div class="stamp-tools">
+              <div class="field"><label for="stampSubtextFont">Lettering</label><select id="stampSubtextFont"><option value="match">Use main lettering</option><option value="Georgia">Classic serif</option><option value="Palatino Linotype">Inscription</option><option value="Trebuchet MS">Modern</option><option value="Courier New">Typewriter</option><option value="Arial Black">Bold sans</option></select></div>
+              <div class="field"><label for="stampSubtextCase">Text case</label><select id="stampSubtextCase"><option value="upper">UPPERCASE</option><option value="original">As typed</option><option value="lower">lowercase</option><option value="title">Title Case</option></select></div>
+              <div class="field"><label for="stampSubtextScale">Text size</label><input id="stampSubtextScale" type="range" min="4" max="14" step="0.5" value="7.5"></div>
+              <div class="field"><label for="stampSubtextTracking">Letter spacing</label><input id="stampSubtextTracking" type="range" min="0" max="4" step="0.25" value="1"></div>
+              <div class="field"><label for="stampSubtextOffset">Vertical position</label><input id="stampSubtextOffset" type="range" min="12" max="40" step="1" value="26"></div>
+            </div>
+          </details>
           <div class="stamp-tools">
             <div class="field"><label for="stampShape">Seal shape</label><select id="stampShape"><option value="circle">Circle</option><option value="oval">Oval</option><option value="square">Square</option><option value="shield">Shield</option><option value="banner">Banner</option></select></div>
             <div class="field"><label for="stampBorder">Border style</label><select id="stampBorder"><option value="double">Double ring</option><option value="solid">Solid</option><option value="dashed">Dashed</option><option value="dotted">Dotted</option><option value="ornate">Ornate</option></select></div>
@@ -318,7 +328,7 @@ Hello, world!
     builtInFont:$('builtInFont'),
     fontFile:$('fontFile'),chooseFont:$('chooseFont'),dropZone:$('dropZone'),fileName:$('fileName'),fontDot:$('fontDot'),fontStatus:$('fontStatus'),
     textInput:$('textInput'),paperSize:$('paperSize'),orientation:$('orientation'),fontSize:$('fontSize'),fontSizeOut:$('fontSizeOut'),lineHeight:$('lineHeight'),lineHeightOut:$('lineHeightOut'),margin:$('margin'),marginOut:$('marginOut'),alignment:$('alignment'),textColor:$('textColor'),paperStyle:$('paperStyle'),inkStyle:$('inkStyle'),textureStrength:$('textureStrength'),textureStrengthOut:$('textureStrengthOut'),inkStrength:$('inkStrength'),inkStrengthOut:$('inkStrengthOut'),lineWobble:$('lineWobble'),lineWobbleOut:$('lineWobbleOut'),
-    stampImage:$('stampImage'),stampPreset:$('stampPreset'),stampMaterial:$('stampMaterial'),stampText:$('stampText'),stampSubtext:$('stampSubtext'),stampShape:$('stampShape'),stampBorder:$('stampBorder'),stampSymbol:$('stampSymbol'),stampFont:$('stampFont'),stampColor:$('stampColor'),stampSize:$('stampSize'),stampTextScale:$('stampTextScale'),stampTracking:$('stampTracking'),stampOpacity:$('stampOpacity'),stampRotation:$('stampRotation'),addStampBtn:$('addStampBtn'),randomizeWaxBtn:$('randomizeWaxBtn'),removeStampBtn:$('removeStampBtn'),previewPages:$('previewPages'),pageInfo:$('pageInfo'),writeBtn:$('writeBtn'),restartWriteBtn:$('restartWriteBtn'),writeSpeed:$('writeSpeed'),writeSpeedOut:$('writeSpeedOut'),pdfBtn:$('pdfBtn'),pngBtn:$('pngBtn'),sampleBtn:$('sampleBtn'),clearBtn:$('clearBtn'),printRoot:$('printRoot'),toast:$('toast')
+    stampImage:$('stampImage'),stampPreset:$('stampPreset'),stampMaterial:$('stampMaterial'),stampText:$('stampText'),stampSubtext:$('stampSubtext'),stampSubtextFont:$('stampSubtextFont'),stampSubtextCase:$('stampSubtextCase'),stampSubtextScale:$('stampSubtextScale'),stampSubtextTracking:$('stampSubtextTracking'),stampSubtextOffset:$('stampSubtextOffset'),stampShape:$('stampShape'),stampBorder:$('stampBorder'),stampSymbol:$('stampSymbol'),stampFont:$('stampFont'),stampColor:$('stampColor'),stampSize:$('stampSize'),stampTextScale:$('stampTextScale'),stampTracking:$('stampTracking'),stampOpacity:$('stampOpacity'),stampRotation:$('stampRotation'),addStampBtn:$('addStampBtn'),randomizeWaxBtn:$('randomizeWaxBtn'),removeStampBtn:$('removeStampBtn'),previewPages:$('previewPages'),pageInfo:$('pageInfo'),writeBtn:$('writeBtn'),restartWriteBtn:$('restartWriteBtn'),writeSpeed:$('writeSpeed'),writeSpeedOut:$('writeSpeedOut'),pdfBtn:$('pdfBtn'),pngBtn:$('pngBtn'),sampleBtn:$('sampleBtn'),clearBtn:$('clearBtn'),printRoot:$('printRoot'),toast:$('toast')
   };
   let fontFamily = 'Georgia';
   let fontFace = null;
@@ -740,11 +750,25 @@ Hello, world!
     ctx.fillStyle=light;ctx.fillText(text,x-.75,y-.8,maxWidth);
     ctx.fillStyle=dark;ctx.fillText(text,x,y,maxWidth);
   }
+  function formatStampSubtext(stamp){
+    const value=String(stamp.subtext||'');
+    switch(stamp.subtextCase||'upper'){
+      case 'original': return value;
+      case 'lower': return value.toLowerCase();
+      case 'title': return value.toLowerCase().replace(/(^|\\s)([^\\s])/g,(_,space,char)=>space+char.toUpperCase());
+      default: return value.toUpperCase();
+    }
+  }
   function stampSettingsFromControls(){
     return {
       material:els.stampMaterial.value,
       text:els.stampText.value.trim()||'APPROVED',
       subtext:els.stampSubtext.value.trim(),
+      subtextFont:els.stampSubtextFont.value,
+      subtextCase:els.stampSubtextCase.value,
+      subtextScale:Number(els.stampSubtextScale.value),
+      subtextTracking:Number(els.stampSubtextTracking.value),
+      subtextOffset:Number(els.stampSubtextOffset.value),
       shape:els.stampShape.value,
       border:els.stampBorder.value,
       symbol:els.stampSymbol.value,
@@ -766,11 +790,16 @@ Hello, world!
   }
   function loadStampControls(stamp){
     if(!stamp||stamp.type==='image') return;
-    const defaults={material:'ink',subtext:'',shape:'circle',border:'double',symbol:'✦',font:'Georgia',textScale:14,tracking:1.5};
+    const defaults={material:'ink',subtext:'',subtextFont:'match',subtextCase:'upper',subtextScale:7.5,subtextTracking:1,subtextOffset:26,shape:'circle',border:'double',symbol:'✦',font:'Georgia',textScale:14,tracking:1.5};
     const values={...defaults,...stamp};
     els.stampMaterial.value=values.material||'ink';
     els.stampText.value=values.text||'';
     els.stampSubtext.value=values.subtext||'';
+    els.stampSubtextFont.value=values.subtextFont||'match';
+    els.stampSubtextCase.value=values.subtextCase||'upper';
+    els.stampSubtextScale.value=String(values.subtextScale??7.5);
+    els.stampSubtextTracking.value=String(values.subtextTracking??1);
+    els.stampSubtextOffset.value=String(values.subtextOffset??26);
     els.stampShape.value=values.shape;
     els.stampBorder.value=values.border;
     els.stampSymbol.value=values.symbol;
@@ -825,7 +854,12 @@ Hello, world!
     const symbol=document.createElement('span');symbol.className='stamp-symbol';symbol.textContent=stamp.symbol&&stamp.symbol!=='none'?stamp.symbol:'';
     const word=document.createElement('span');word.className='stamp-word';word.textContent=stamp.text;
     word.style.fontSize=`${Number(stamp.textScale||14)/100}em`;
-    const subtext=document.createElement('span');subtext.className='stamp-subtext';subtext.textContent=stamp.subtext||'';
+    const subtext=document.createElement('span');subtext.className='stamp-subtext';subtext.textContent=formatStampSubtext(stamp);
+    const subtextFont=stamp.subtextFont&&stamp.subtextFont!=='match'?stamp.subtextFont:(stamp.font||'Georgia');
+    subtext.style.fontFamily=subtextFont;
+    subtext.style.fontSize=`${Number(stamp.subtextScale??7.5)/100}em`;
+    subtext.style.letterSpacing=`${Number(stamp.subtextTracking)||0}px`;
+    subtext.style.bottom='auto';subtext.style.top=`calc(50% + ${Number(stamp.subtextOffset??26)}%)`;subtext.style.transform='translateY(-50%)';
     el.append(symbol,word,subtext);
     if(stamp.id===selectedStampId) el.style.outline='1px dashed #8b6b36';
     el.addEventListener('pointerdown',e=>{
@@ -923,8 +957,14 @@ Hello, world!
     });
     ctx.font=`bold ${Math.max(7,stamp.size*.075)}px "${font}"`;
     if(stamp.subtext){
-      const sub=String(stamp.subtext).toUpperCase();
-      if(isWax)drawWaxGlyph(ctx,sub,0,h*.265,w*.68,stamp);else ctx.fillText(sub,0,h*.265,w*.68);
+      const sub= formatStampSubtext(stamp);
+      const subFont=stamp.subtextFont&&stamp.subtextFont!=='match'?stamp.subtextFont:font;
+      const subSize=Math.max(5,stamp.size*(Number(stamp.subtextScale??7.5)/100));
+      ctx.font=`bold ${subSize}px "${subFont}"`;
+      if('letterSpacing' in ctx)ctx.letterSpacing=`${Number(stamp.subtextTracking)||0}px`;
+      const subY=h*(Number(stamp.subtextOffset??26)/100);
+      if(isWax)drawWaxGlyph(ctx,sub,0,subY,w*.78,stamp);else ctx.fillText(sub,0,subY,w*.78);
+      if('letterSpacing' in ctx)ctx.letterSpacing='0px';
     }
     if(stamp.symbol&&stamp.symbol!=='none'){
       ctx.font=`${Math.max(10,stamp.size*.16)}px Georgia,serif`;
@@ -1158,8 +1198,8 @@ async function loadFont(file){
   els.stampPreset.addEventListener('change',()=>{if(els.stampPreset.value!=='custom')applyStampPreset(els.stampPreset.value);});
   els.stampImage.addEventListener('change',()=>{const file=els.stampImage.files&&els.stampImage.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{const stamp={id:stampIdCounter++,type:'image',src:String(reader.result),image:new Image(),page:0,x:.82,y:.84,size:Number(els.stampSize.value)*1.35,opacity:Number(els.stampOpacity.value),rotation:Number(els.stampRotation.value)};stamp.image.src=stamp.src;stamps.push(stamp);selectedStampId=stamp.id;renderPreview();notify('Image stamp added. Drag it onto the paper to position it.');};reader.readAsDataURL(file);els.stampImage.value='';});
   els.removeStampBtn.addEventListener('click',()=>{if(selectedStampId===null){notify('Select a stamp on the page first.');return;}stamps=stamps.filter(s=>s.id!==selectedStampId);selectedStampId=null;renderPreview();notify('Stamp removed.');});
-  [els.stampMaterial,els.stampText,els.stampSubtext,els.stampShape,els.stampBorder,els.stampSymbol,els.stampFont,els.stampColor,els.stampSize,els.stampTextScale,els.stampTracking,els.stampOpacity,els.stampRotation].forEach(el=>el.addEventListener('input',updateSelectedStampFromControls));
-  [els.stampMaterial,els.stampShape,els.stampBorder,els.stampSymbol,els.stampFont].forEach(el=>el.addEventListener('change',updateSelectedStampFromControls));
+  [els.stampMaterial,els.stampText,els.stampSubtext,els.stampSubtextFont,els.stampSubtextCase,els.stampSubtextScale,els.stampSubtextTracking,els.stampSubtextOffset,els.stampShape,els.stampBorder,els.stampSymbol,els.stampFont,els.stampColor,els.stampSize,els.stampTextScale,els.stampTracking,els.stampOpacity,els.stampRotation].forEach(el=>el.addEventListener('input',updateSelectedStampFromControls));
+  [els.stampMaterial,els.stampSubtextFont,els.stampSubtextCase,els.stampShape,els.stampBorder,els.stampSymbol,els.stampFont].forEach(el=>el.addEventListener('change',updateSelectedStampFromControls));
   els.writeBtn.addEventListener('click',toggleQuillWriting);
   els.restartWriteBtn.addEventListener('click',()=>beginQuillWriting(true));
   [els.paperStyle,els.inkStyle].forEach(el=>el.addEventListener('change',renderPreview));

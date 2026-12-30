@@ -1,6 +1,9 @@
 name: RuneWriter production smoke tests
 
 on:
+  push:
+    branches:
+      - main
   repository_dispatch:
     types:
       - vercel.deployment.ready
@@ -25,6 +28,7 @@ jobs:
   production-smoke-tests:
     name: RuneWriter production smoke tests
     if: >-
+      github.event_name == 'push' ||
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
       (github.event_name == 'repository_dispatch' &&
        github.event.client_payload.project.id == 'prj_O2rr4ss9auLiyeFNGaI5PbDtYY5N' &&
@@ -38,25 +42,38 @@ jobs:
       statuses: write
       id-token: write
     steps:
+      - name: Register pending status for Vercel
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --method POST "/repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" \
+            -f state="pending" \
+            -f context="RuneWriter production smoke tests" \
+            -f description="Waiting for the Vercel production deployment to be tested" \
+            -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+
       - name: Report pending status to Vercel
         if: github.event_name == 'repository_dispatch'
         uses: vercel/repository-dispatch/actions/status@30f760c6640485cd92f8c785ef361382555fb712
         with:
           name: RuneWriter production smoke tests
 
-      - name: Check out trusted test harness
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-        with:
-          ref: main
-          persist-credentials: false
+      - name: Download trusted test harness
+        if: github.event_name != 'push'
+        run: |
+          curl --fail --location --retry 3 \
+            https://raw.githubusercontent.com/Nythers/RuneWriter/main/.github/scripts/runewriter-smoke-test.mjs \
+            --output /tmp/runewriter-smoke-test.mjs
 
       - name: Validate deployed RuneWriter
+        if: github.event_name != 'push'
         id: smoke
         env:
           EVENT_NAME: ${{ github.event_name }}
           DEPLOYMENT_URL: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.url || inputs.deployment_url }}
           CLIENT_PAYLOAD: ${{ toJson(github.event.client_payload) }}
-        run: node .github/scripts/runewriter-smoke-test.mjs
+        run: node /tmp/runewriter-smoke-test.mjs
 
       - name: Publish manual status for Vercel setup
         if: always() && github.event_name == 'workflow_dispatch'

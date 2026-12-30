@@ -302,10 +302,9 @@ Hello, world!
   </section>
   <section class="primary-panel" role="tabpanel" id="panel-tools" aria-labelledby="tab-tools" data-primary-panel="tools" hidden>
     <nav class="secondary-tabs" role="tablist" aria-label="Tools sections">
-      <button class="secondary-tab is-active" type="button" role="tab" id="subtab-quill" aria-controls="subpanel-quill" aria-selected="true" data-tabset="tools" data-tab="quill">Quill writing</button>
-      <button class="secondary-tab" type="button" role="tab" id="subtab-stamps" aria-controls="subpanel-stamps" aria-selected="false" data-tabset="tools" data-tab="stamps">Stamps</button>
+      <button class="secondary-tab is-active" type="button" role="tab" id="subtab-stamps" aria-controls="subpanel-stamps" aria-selected="true" data-tabset="tools" data-tab="stamps">Stamps</button>
     </nav>
-    <div class="secondary-panel" role="tabpanel" id="subpanel-quill" aria-labelledby="subtab-quill" data-panel-set="tools" data-panel="quill"><div class="details-content">
+    <div class="secondary-panel" role="tabpanel" id="subpanel-quill" aria-labelledby="subtab-quill" data-panel-set="tools" data-panel="quill" hidden aria-hidden="true"><div class="details-content">
           <div class="row field">
             <button class="btn primary" id="writeBtn" type="button">Write with quill</button>
             <button class="btn" id="restartWriteBtn" type="button">Restart</button>
@@ -316,7 +315,7 @@ Hello, world!
           </div>
           <p class="hint" id="writeHint">Watch a feather quill reveal the text one character at a time. Exports show the completed page.</p>
         </div></div>
-    <div class="secondary-panel" role="tabpanel" id="subpanel-stamps" aria-labelledby="subtab-stamps" data-panel-set="tools" data-panel="stamps" hidden>
+    <div class="secondary-panel" role="tabpanel" id="subpanel-stamps" aria-labelledby="subtab-stamps" data-panel-set="tools" data-panel="stamps">
       <nav class="tertiary-tabs" role="tablist" aria-label="Stamp settings">
         <button class="tertiary-tab is-active" type="button" role="tab" id="subtab-stamp-build" aria-controls="subpanel-stamp-build" aria-selected="true" data-tabset="stamps" data-tab="build">Build</button>
         <button class="tertiary-tab" type="button" role="tab" id="subtab-stamp-lettering" aria-controls="subpanel-stamp-lettering" aria-selected="false" data-tabset="stamps" data-tab="lettering">Lettering</button>

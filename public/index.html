@@ -542,6 +542,7 @@ Hello, world!
       const inkRise=hasInkTreatment?(seeded(lineSeed+index*333+3)-.5)*(.55*strength):0;
       const wobble=handwritingOffset(index,chars.length,layout,lineSeed);
       span.style.opacity=String(opacity);
+      span.dataset.inkVariation=String(variation);
       span.style.color=colorWithVariation(layout.color,variation);
       span.style.transform=`translateY(${(inkRise+wobble.y).toFixed(2)}px) rotate(${(inkRotate+wobble.angle).toFixed(3)}deg)`;
       if(hasInkTreatment){
@@ -1253,13 +1254,109 @@ async function loadFont(file){
       notify('The font could not be loaded. Try a valid TTF or OTF file.');
     }
   }
+  function bindSmoothColorPicker(control,preview,commit){
+    let frameId=0,pendingColor=control.value,committedColor=control.value,activePointerId=null;
+    const cancelFrame=()=>{
+      if(frameId){cancelAnimationFrame(frameId);frameId=0;}
+    };
+    const previewLatest=()=>{
+      frameId=0;
+      preview(pendingColor);
+    };
+    const queuePreview=()=>{
+      pendingColor=control.value;
+      if(!frameId)frameId=requestAnimationFrame(previewLatest);
+    };
+    const finish=()=>{
+      const color=control.value;
+      pendingColor=color;
+      cancelFrame();
+      preview(color);
+      if(color!==committedColor){
+        committedColor=color;
+        commit(color);
+      }
+    };
+    const cancel=()=>{
+      cancelFrame();
+      pendingColor=committedColor;
+      if(control.value!==committedColor)control.value=committedColor;
+      preview(committedColor);
+    };
+    control.addEventListener('input',queuePreview);
+    control.addEventListener('change',finish);
+    control.addEventListener('cancel',cancel);
+    control.addEventListener('pointerdown',event=>{
+      activePointerId=event.pointerId;
+      try{control.setPointerCapture(event.pointerId);}catch(error){}
+    });
+    control.addEventListener('pointerup',event=>{
+      if(activePointerId!==event.pointerId)return;
+      activePointerId=null;
+      finish();
+    });
+    control.addEventListener('pointercancel',event=>{
+      if(activePointerId!==null&&event.pointerId!==activePointerId)return;
+      activePointerId=null;
+      cancel();
+    });
+    control.addEventListener('lostpointercapture',event=>{
+      if(activePointerId===event.pointerId)activePointerId=null;
+    });
+  }
+  function previewDocumentInkColor(color){
+    const layout=currentLayout;
+    const hasInkTreatment=!!layout&&layout.inkStyle!=='clean';
+    const strength=layout?layout.inkStrength/100:0;
+    const faded=layout&&layout.inkStyle==='faded';
+    const blur=hasInkTreatment?(.24+.42*strength)*(faded?1.35:1):0;
+    els.previewPages.querySelectorAll('.paper-body .ink-char').forEach(span=>{
+      const variation=Number(span.dataset.inkVariation)||0;
+      span.style.color=colorWithVariation(color,variation);
+      span.style.textShadow=hasInkTreatment
+        ?`0 0 ${blur.toFixed(2)}px ${color}88, .12px .18px ${(blur*.6).toFixed(2)}px ${color}44`
+        :'';
+    });
+  }
+  function previewStampInkColor(color){
+    const stamp=stamps.find(item=>item.id===selectedStampId);
+    if(!stamp||stamp.type==='image')return;
+    const node=els.previewPages.querySelector('.seal-stamp[data-stamp-id="'+stamp.id+'"]');
+    if(!node)return;
+    if(stamp.material!=='wax'){
+      node.style.color=color;
+      return;
+    }
+    const light=shadeHex(color,34),deep=shadeHex(color,-34),dark=shadeHex(color,-52);
+    node.style.color=dark;
+    const surface=node.querySelector('.wax-surface');
+    if(!surface)return;
+    const fill=surface.querySelector('linearGradient');
+    const fillStops=fill?fill.querySelectorAll('stop'):[];
+    if(fillStops.length>=3){
+      fillStops[0].setAttribute('stop-color',light);
+      fillStops[1].setAttribute('stop-color',color);
+      fillStops[2].setAttribute('stop-color',deep);
+    }
+    const bowl=surface.querySelector('radialGradient');
+    const bowlStops=bowl?bowl.querySelectorAll('stop'):[];
+    if(bowlStops.length>=3){
+      bowlStops[0].setAttribute('stop-color',light);
+      bowlStops[1].setAttribute('stop-color',deep);
+      bowlStops[2].setAttribute('stop-color',dark);
+    }
+    const outline=surface.querySelector('path');
+    if(outline)outline.setAttribute('stroke',deep);
+  }
   els.builtInFont.addEventListener('change',()=>useBuiltInFont(els.builtInFont.value));
   els.chooseFont.addEventListener('click',()=>els.fontFile.click());
   els.fontFile.addEventListener('change',e=>loadFont(e.target.files[0]));
   ['dragenter','dragover'].forEach(name=>els.dropZone.addEventListener(name,e=>{e.preventDefault();els.dropZone.classList.add('drag');}));
   ['dragleave','drop'].forEach(name=>els.dropZone.addEventListener(name,e=>{e.preventDefault();els.dropZone.classList.remove('drag');}));
   els.dropZone.addEventListener('drop',e=>loadFont(e.dataTransfer.files[0]));
-  [els.textInput,els.paperSize,els.orientation,els.fontSize,els.lineHeight,els.margin,els.alignment,els.textColor,els.paperStyle,els.inkStyle,els.textureStrength,els.inkStrength,els.lineWobble].forEach(el=>el.addEventListener('input',renderPreview));
+  [els.textInput,els.paperSize,els.orientation,els.fontSize,els.lineHeight,els.margin,els.alignment,els.paperStyle,els.inkStyle,els.textureStrength,els.inkStrength,els.lineWobble].forEach(el=>el.addEventListener('input',renderPreview));
+  bindSmoothColorPicker(els.textColor,previewDocumentInkColor,()=>renderPreview());
+  bindSmoothColorPicker(els.stampColor,previewStampInkColor,()=>updateSelectedStampFromControls());
   els.writeSpeed.addEventListener('input',()=>{els.writeSpeedOut.textContent=`${els.writeSpeed.value} chars/s`;});
   els.addStampBtn.addEventListener('click',addStamp);
   els.randomizeWaxBtn.addEventListener('click',()=>{
@@ -1277,7 +1374,7 @@ async function loadFont(file){
   els.stampPreset.addEventListener('change',()=>{if(els.stampPreset.value!=='custom')applyStampPreset(els.stampPreset.value);});
   els.stampImage.addEventListener('change',()=>{const file=els.stampImage.files&&els.stampImage.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{const stamp={id:stampIdCounter++,type:'image',src:String(reader.result),image:new Image(),page:0,x:.82,y:.84,size:Number(els.stampSize.value)*1.35,opacity:Number(els.stampOpacity.value),rotation:Number(els.stampRotation.value)};stamp.image.src=stamp.src;stamps.push(stamp);selectedStampId=stamp.id;renderPreview();notify('Image stamp added. Drag it onto the paper to position it.');};reader.readAsDataURL(file);els.stampImage.value='';});
   els.removeStampBtn.addEventListener('click',()=>{if(selectedStampId===null){notify('Select a stamp on the page first.');return;}stamps=stamps.filter(s=>s.id!==selectedStampId);selectedStampId=null;renderPreview();notify('Stamp removed.');});
-  [els.stampMaterial,els.stampText,els.stampSubtext,els.stampSubtextCase,els.stampSubtextScale,els.stampSubtextTracking,els.stampSubtextOffset,els.stampShape,els.stampBorder,els.stampSymbol,els.stampFont,els.stampColor,els.stampSize,els.stampTextScale,els.stampTracking,els.stampOpacity,els.stampRotation].forEach(el=>el.addEventListener('input',updateSelectedStampFromControls));
+  [els.stampMaterial,els.stampText,els.stampSubtext,els.stampSubtextCase,els.stampSubtextScale,els.stampSubtextTracking,els.stampSubtextOffset,els.stampShape,els.stampBorder,els.stampSymbol,els.stampFont,els.stampSize,els.stampTextScale,els.stampTracking,els.stampOpacity,els.stampRotation].forEach(el=>el.addEventListener('input',updateSelectedStampFromControls));
   els.stampSubtextFont.addEventListener('change',prepareStampSubtextFont);
   [els.stampMaterial,els.stampSubtextCase,els.stampShape,els.stampBorder,els.stampSymbol].forEach(el=>el.addEventListener('change',updateSelectedStampFromControls));
   els.stampFont.addEventListener('change',prepareStampMainFont);

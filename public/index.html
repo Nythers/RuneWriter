@@ -287,7 +287,7 @@ Hello, world!
             <div class="field"><label for="stampOpacity">Ink opacity</label><input id="stampOpacity" type="range" min="20" max="100" value="72"></div>
             <div class="field"><label for="stampRotation">Rotation</label><input id="stampRotation" type="range" min="-35" max="35" value="-12"></div>
           </div>
-          <div class="row field stamp-actions"><button class="btn primary" id="addStampBtn" type="button">Add text seal</button><button class="btn" id="removeStampBtn" type="button">Remove selected</button></div>
+          <div class="row field stamp-actions"><button class="btn primary" id="addStampBtn" type="button">Add text seal</button><button class="btn" id="randomizeWaxBtn" type="button">Randomize wax</button><button class="btn" id="removeStampBtn" type="button">Remove selected</button></div>
           <p class="hint">Select an existing seal to edit it. Drag seals to position them. Multiple seals and image stamps are supported and included in PDF and PNG exports.</p>
         </div>
       </details>
@@ -318,7 +318,7 @@ Hello, world!
     builtInFont:$('builtInFont'),
     fontFile:$('fontFile'),chooseFont:$('chooseFont'),dropZone:$('dropZone'),fileName:$('fileName'),fontDot:$('fontDot'),fontStatus:$('fontStatus'),
     textInput:$('textInput'),paperSize:$('paperSize'),orientation:$('orientation'),fontSize:$('fontSize'),fontSizeOut:$('fontSizeOut'),lineHeight:$('lineHeight'),lineHeightOut:$('lineHeightOut'),margin:$('margin'),marginOut:$('marginOut'),alignment:$('alignment'),textColor:$('textColor'),paperStyle:$('paperStyle'),inkStyle:$('inkStyle'),textureStrength:$('textureStrength'),textureStrengthOut:$('textureStrengthOut'),inkStrength:$('inkStrength'),inkStrengthOut:$('inkStrengthOut'),lineWobble:$('lineWobble'),lineWobbleOut:$('lineWobbleOut'),
-    stampImage:$('stampImage'),stampPreset:$('stampPreset'),stampMaterial:$('stampMaterial'),stampText:$('stampText'),stampSubtext:$('stampSubtext'),stampShape:$('stampShape'),stampBorder:$('stampBorder'),stampSymbol:$('stampSymbol'),stampFont:$('stampFont'),stampColor:$('stampColor'),stampSize:$('stampSize'),stampTextScale:$('stampTextScale'),stampTracking:$('stampTracking'),stampOpacity:$('stampOpacity'),stampRotation:$('stampRotation'),addStampBtn:$('addStampBtn'),removeStampBtn:$('removeStampBtn'),previewPages:$('previewPages'),pageInfo:$('pageInfo'),writeBtn:$('writeBtn'),restartWriteBtn:$('restartWriteBtn'),writeSpeed:$('writeSpeed'),writeSpeedOut:$('writeSpeedOut'),pdfBtn:$('pdfBtn'),pngBtn:$('pngBtn'),sampleBtn:$('sampleBtn'),clearBtn:$('clearBtn'),printRoot:$('printRoot'),toast:$('toast')
+    stampImage:$('stampImage'),stampPreset:$('stampPreset'),stampMaterial:$('stampMaterial'),stampText:$('stampText'),stampSubtext:$('stampSubtext'),stampShape:$('stampShape'),stampBorder:$('stampBorder'),stampSymbol:$('stampSymbol'),stampFont:$('stampFont'),stampColor:$('stampColor'),stampSize:$('stampSize'),stampTextScale:$('stampTextScale'),stampTracking:$('stampTracking'),stampOpacity:$('stampOpacity'),stampRotation:$('stampRotation'),addStampBtn:$('addStampBtn'),randomizeWaxBtn:$('randomizeWaxBtn'),removeStampBtn:$('removeStampBtn'),previewPages:$('previewPages'),pageInfo:$('pageInfo'),writeBtn:$('writeBtn'),restartWriteBtn:$('restartWriteBtn'),writeSpeed:$('writeSpeed'),writeSpeedOut:$('writeSpeedOut'),pdfBtn:$('pdfBtn'),pngBtn:$('pngBtn'),sampleBtn:$('sampleBtn'),clearBtn:$('clearBtn'),printRoot:$('printRoot'),toast:$('toast')
   };
   let fontFamily = 'Georgia';
   let fontFace = null;
@@ -693,7 +693,7 @@ Hello, world!
       parent.appendChild(node);return node;
     };
     const light=shadeHex(stamp.color,34),deep=shadeHex(stamp.color,-34),dark=shadeHex(stamp.color,-52);
-    const phase=(Number(stamp.id)||1)*.73,fillId=`rwWaxFill${stamp.id}`,bowlId=`rwWaxBowl${stamp.id}`;
+    const phase=Number.isFinite(stamp.waxSeed)?stamp.waxSeed:(Number(stamp.id)||1)*.73,fillId=`rwWaxFill${stamp.id}`,bowlId=`rwWaxBowl${stamp.id}`;
     const defs=add(svg,'defs');
     const fill=add(defs,'linearGradient',{id:fillId,x1:'12%',y1:'8%',x2:'86%',y2:'94%'});
     add(fill,'stop',{offset:'0%','stop-color':light});
@@ -761,6 +761,7 @@ Hello, world!
     const stamp=stamps.find(x=>x.id===selectedStampId);
     if(!stamp||stamp.type==='image') return;
     Object.assign(stamp,stampSettingsFromControls());
+    if(stamp.material==='wax'&&!Number.isFinite(stamp.waxSeed))stamp.waxSeed=Math.random()*1000000;
     renderPreview();
   }
   function loadStampControls(stamp){
@@ -837,7 +838,8 @@ Hello, world!
     return el;
   }
   function addStamp(){
-    const stamp={id:stampIdCounter++,type:'text',page:0,x:.82,y:.84,...stampSettingsFromControls()};
+    const settings=stampSettingsFromControls();
+    const stamp={id:stampIdCounter++,type:'text',page:0,x:.82,y:.84,...settings,waxSeed:settings.material==='wax'?Math.random()*1000000:null};
     stamps.push(stamp);selectedStampId=stamp.id;renderPreview();notify('Seal added. Drag it on the page to position it.');
   }
   function traceStampShape(ctx,shape,w,h){
@@ -870,7 +872,7 @@ Hello, world!
     const x=stamp.x*l.wPx,y=stamp.y*l.hPx,isWax=stamp.material==='wax';
     ctx.save();ctx.translate(x,y);ctx.rotate(stamp.rotation*Math.PI/180);ctx.globalAlpha=stamp.opacity/100;ctx.strokeStyle=stamp.color;ctx.fillStyle=stamp.color;ctx.lineWidth=Math.max(1.5,stamp.size*.022);
     if(isWax){
-      const light=shadeHex(stamp.color,36),deep=shadeHex(stamp.color,-34),phase=(Number(stamp.id)||1)*.73;
+      const light=shadeHex(stamp.color,36),deep=shadeHex(stamp.color,-34),phase=Number.isFinite(stamp.waxSeed)?stamp.waxSeed:(Number(stamp.id)||1)*.73;
       const waxGradient=ctx.createLinearGradient(-w*.38,-h*.44,w*.40,h*.46);
       waxGradient.addColorStop(0,light);waxGradient.addColorStop(.43,stamp.color);waxGradient.addColorStop(1,deep);
       ctx.shadowColor='rgba(35,10,8,.42)';ctx.shadowBlur=stamp.size*.085;ctx.shadowOffsetY=stamp.size*.045;
@@ -1141,6 +1143,18 @@ async function loadFont(file){
   [els.textInput,els.paperSize,els.orientation,els.fontSize,els.lineHeight,els.margin,els.alignment,els.textColor,els.paperStyle,els.inkStyle,els.textureStrength,els.inkStrength,els.lineWobble].forEach(el=>el.addEventListener('input',renderPreview));
   els.writeSpeed.addEventListener('input',()=>{els.writeSpeedOut.textContent=`${els.writeSpeed.value} chars/s`;});
   els.addStampBtn.addEventListener('click',addStamp);
+  els.randomizeWaxBtn.addEventListener('click',()=>{
+    const stamp=stamps.find(item=>item.id===selectedStampId);
+    if(!stamp||stamp.type==='image'){
+      notify('Select a text wax seal on the page first.');return;
+    }
+    if(stamp.material!=='wax'){
+      notify('Change the selected seal material to Candle wax first.');return;
+    }
+    stamp.waxSeed=Math.random()*1000000;
+    renderPreview();
+    notify('Wax variation randomized. Click again to try another.');
+  });
   els.stampPreset.addEventListener('change',()=>{if(els.stampPreset.value!=='custom')applyStampPreset(els.stampPreset.value);});
   els.stampImage.addEventListener('change',()=>{const file=els.stampImage.files&&els.stampImage.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{const stamp={id:stampIdCounter++,type:'image',src:String(reader.result),image:new Image(),page:0,x:.82,y:.84,size:Number(els.stampSize.value)*1.35,opacity:Number(els.stampOpacity.value),rotation:Number(els.stampRotation.value)};stamp.image.src=stamp.src;stamps.push(stamp);selectedStampId=stamp.id;renderPreview();notify('Image stamp added. Drag it onto the paper to position it.');};reader.readAsDataURL(file);els.stampImage.value='';});
   els.removeStampBtn.addEventListener('click',()=>{if(selectedStampId===null){notify('Select a stamp on the page first.');return;}stamps=stamps.filter(s=>s.id!==selectedStampId);selectedStampId=null;renderPreview();notify('Stamp removed.');});

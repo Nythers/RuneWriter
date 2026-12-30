@@ -77,8 +77,9 @@
   .seal-stamp .stamp-symbol{position:absolute;top:8%;font-size:.20em;line-height:1}
   .seal-stamp .stamp-word{display:block;max-width:82%;overflow-wrap:anywhere;white-space:normal;font-weight:800;line-height:1.04}
   .seal-stamp .stamp-subtext{position:absolute;bottom:11%;max-width:78%;overflow-wrap:anywhere;font-size:.085em;letter-spacing:.10em;font-weight:700;line-height:1.05}
-  .seal-stamp.wax-seal{border-style:solid!important;mix-blend-mode:normal!important;filter:drop-shadow(0 2px 2px rgba(36,15,10,.22))}
-  .seal-stamp.wax-seal .stamp-symbol,.seal-stamp.wax-seal .stamp-word,.seal-stamp.wax-seal .stamp-subtext{text-shadow:0 1px 0 rgba(255,226,205,.44),0 -1px 0 rgba(52,12,12,.20)}
+  .seal-stamp.wax-seal{border:none!important;background:transparent!important;box-shadow:none!important;mix-blend-mode:normal!important;overflow:visible!important;filter:drop-shadow(0 3px 3px rgba(36,15,10,.30))}
+  .seal-stamp.wax-seal>.wax-surface{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;overflow:visible}
+  .seal-stamp.wax-seal .stamp-symbol,.seal-stamp.wax-seal .stamp-word,.seal-stamp.wax-seal .stamp-subtext{z-index:2;text-shadow:1px 1px 1px rgba(47,8,10,.48),-1px -1px .8px rgba(255,225,204,.52)}
   .seal-stamp.wax-seal .stamp-symbol{top:8%;font-size:.22em}
   .seal-stamp.wax-seal .stamp-subtext{bottom:10%}
   .seal-stamp:active{cursor:grabbing}
@@ -653,6 +654,92 @@ Hello, world!
     const channels=[(value>>16)&255,(value>>8)&255,value&255].map(channel=>Math.max(0,Math.min(255,Math.round(amount>=0?channel+(255-channel)*amount/100:channel*(1+amount/100)))));
     return '#'+channels.map(channel=>channel.toString(16).padStart(2,'0')).join('');
   }
+  function waxBlobPoints(phase,shape){
+    if(shape==='shield'||shape==='banner'){
+      const coords=shape==='shield'
+        ? [[12,9],[88,9],[89,56],[84,70],[70,83],[50,94],[30,83],[16,70],[11,56]]
+        : [[7,14],[93,14],[94,66],[100,83],[50,77],[0,83],[6,66]];
+      return coords.map(([x,y],i)=>({x:x+Math.sin(i*2.7+phase)*.9,y:y+Math.cos(i*1.9+phase)*.8}));
+    }
+    return Array.from({length:56},(_,i)=>{
+      const a=(i/56)*Math.PI*2;
+      const irregular=1+.055*Math.sin(5*a+phase)+.032*Math.sin(9*a-phase*1.6)+.018*Math.cos(13*a+phase*.8)+.012*Math.sin(3*a+phase*2.1);
+      if(shape==='square'){
+        const sx=Math.sign(Math.cos(a))*Math.pow(Math.abs(Math.cos(a)),.48);
+        const sy=Math.sign(Math.sin(a))*Math.pow(Math.abs(Math.sin(a)),.48);
+        return {x:50+43*sx*irregular,y:50+43*sy*irregular};
+      }
+      return {x:50+43*Math.cos(a)*irregular,y:50+42*Math.sin(a)*irregular};
+    });
+  }
+  function waxBlobPath(phase,shape){
+    const points=waxBlobPoints(phase,shape);
+    const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
+    const first=mid(points[points.length-1],points[0]);
+    let d=`M ${first.x.toFixed(2)} ${first.y.toFixed(2)}`;
+    points.forEach((point,i)=>{
+      const next=mid(point,points[(i+1)%points.length]);
+      d+=` Q ${point.x.toFixed(2)} ${point.y.toFixed(2)} ${next.x.toFixed(2)} ${next.y.toFixed(2)}`;
+    });
+    return d+' Z';
+  }
+  function createWaxSurface(stamp){
+    const ns='http://www.w3.org/2000/svg';
+    const svg=document.createElementNS(ns,'svg');
+    svg.setAttribute('class','wax-surface');svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-hidden','true');
+    const add=(parent,name,attrs={})=>{
+      const node=document.createElementNS(ns,name);
+      Object.entries(attrs).forEach(([key,value])=>node.setAttribute(key,String(value)));
+      parent.appendChild(node);return node;
+    };
+    const light=shadeHex(stamp.color,34),deep=shadeHex(stamp.color,-34),dark=shadeHex(stamp.color,-52);
+    const phase=(Number(stamp.id)||1)*.73,fillId=`rwWaxFill${stamp.id}`,bowlId=`rwWaxBowl${stamp.id}`;
+    const defs=add(svg,'defs');
+    const fill=add(defs,'linearGradient',{id:fillId,x1:'12%',y1:'8%',x2:'86%',y2:'94%'});
+    add(fill,'stop',{offset:'0%','stop-color':light});
+    add(fill,'stop',{offset:'43%','stop-color':stamp.color});
+    add(fill,'stop',{offset:'100%','stop-color':deep});
+    const bowl=add(defs,'radialGradient',{id:bowlId,cx:'34%',cy:'24%',r:'78%'});
+    add(bowl,'stop',{offset:'0%','stop-color':light,'stop-opacity':'.16'});
+    add(bowl,'stop',{offset:'60%','stop-color':deep,'stop-opacity':'.02'});
+    add(bowl,'stop',{offset:'100%','stop-color':dark,'stop-opacity':'.42'});
+    const path=waxBlobPath(phase,stamp.shape||'circle');
+    add(svg,'path',{d:path,fill:`url(#${fillId})`,stroke:deep,'stroke-width':'1.1','stroke-linejoin':'round'});
+    add(svg,'path',{d:path,fill:'none',stroke:'rgba(255,238,216,.55)','stroke-width':'1.3',transform:'translate(-.3 -.65)'});
+    add(svg,'path',{d:path,fill:'none',stroke:'rgba(58,10,10,.20)','stroke-width':'1.8',transform:'translate(.45 1.0) scale(.985 .985)'});
+    add(svg,'ellipse',{cx:'50',cy:'50',rx:'34',ry:'32',fill:`url(#${bowlId})`,stroke:'rgba(70,13,13,.20)','stroke-width':'.8'});
+    add(svg,'ellipse',{cx:'50',cy:'49.1',rx:'33.5',ry:'31.5',fill:'none',stroke:'rgba(255,229,203,.32)','stroke-width':'.7'});
+    const foldAngles=[.34,1.12,2.02,2.88,3.78,4.62,5.45];
+    foldAngles.forEach((a,i)=>{
+      const r1=42+Math.sin(a*3+phase)*1.4,r2=34+Math.cos(a*4+phase)*1.5;
+      const x1=50+Math.cos(a)*r1,y1=50+Math.sin(a)*r1;
+      const x2=50+Math.cos(a+.12)*r2,y2=50+Math.sin(a+.12)*r2;
+      const cx=50+Math.cos(a+.06)*(r1+r2)*.5+Math.sin(phase+i)*2.2;
+      const cy=50+Math.sin(a+.06)*(r1+r2)*.5+Math.cos(phase+i)*2.2;
+      const d=`M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+      add(svg,'path',{d,fill:'none',stroke:'rgba(74,12,12,.24)','stroke-width':'1.35','stroke-linecap':'round'});
+      add(svg,'path',{d,fill:'none',stroke:'rgba(255,228,204,.28)','stroke-width':'.7','stroke-linecap':'round',transform:'translate(-.65 -.75)'});
+    });
+    return svg;
+  }
+  function traceWaxBlob(ctx,w,h,phase,shape){
+    const points=waxBlobPoints(phase,shape);
+    const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
+    const xy=p=>({x:(p.x-50)*w/100,y:(p.y-50)*h/100});
+    const converted=points.map(xy),first=mid(converted[converted.length-1],converted[0]);
+    ctx.beginPath();ctx.moveTo(first.x,first.y);
+    converted.forEach((point,i)=>{
+      const next=mid(point,converted[(i+1)%converted.length]);
+      ctx.quadraticCurveTo(point.x,point.y,next.x,next.y);
+    });
+    ctx.closePath();
+  }
+  function drawWaxGlyph(ctx,text,x,y,maxWidth,stamp){
+    const dark=shadeHex(stamp.color,-52),light=shadeHex(stamp.color,42);
+    ctx.fillStyle=dark;ctx.fillText(text,x+1.2,y+1.45,maxWidth);
+    ctx.fillStyle=light;ctx.fillText(text,x-.75,y-.8,maxWidth);
+    ctx.fillStyle=dark;ctx.fillText(text,x,y,maxWidth);
+  }
   function stampSettingsFromControls(){
     return {
       material:els.stampMaterial.value,
@@ -727,12 +814,10 @@ Hello, world!
     el.style.transform=`translate(-50%,-50%) rotate(${stamp.rotation}deg)`;
     el.style.color=stamp.color;el.style.opacity=String(stamp.opacity/100);
     if(isWax){
-      const light=shadeHex(stamp.color,32),deep=shadeHex(stamp.color,-32),imprint=shadeHex(stamp.color,-48);
-      el.style.color=imprint;el.style.borderColor=light;el.style.borderWidth=`${Math.max(4,stamp.size*.045)}px`;el.style.borderStyle='solid';
-      el.style.background=`radial-gradient(ellipse at 29% 21%,rgba(255,255,255,.48),transparent 36%),radial-gradient(ellipse at 72% 83%,${deep},transparent 54%),linear-gradient(145deg,${light} 0%,${stamp.color} 48%,${deep} 100%)`;
-      el.style.boxShadow=`0 ${stamp.size*.045}px ${stamp.size*.075}px rgba(35,18,12,.38),inset 0 ${stamp.size*.035}px ${stamp.size*.04}px rgba(255,255,255,.32),inset 0 -${stamp.size*.055}px ${stamp.size*.08}px rgba(45,12,12,.32),inset 0 0 0 2px rgba(255,255,255,.18)`;
-      el.style.mixBlendMode='normal';
-      if(stamp.shape==='circle')el.style.borderRadius='48% 52% 51% 49% / 52% 47% 53% 48%';
+      const imprint=shadeHex(stamp.color,-52);
+      el.style.color=imprint;el.style.border='none';el.style.background='transparent';el.style.boxShadow='none';el.style.mixBlendMode='normal';
+      el.style.overflow='visible';
+      el.appendChild(createWaxSurface(stamp));
     }
     el.style.fontSize=`${stamp.size}px`;el.style.fontFamily=stamp.font||'Georgia';
     el.style.letterSpacing=`${Number(stamp.tracking)||0}px`;
@@ -785,20 +870,31 @@ Hello, world!
     const x=stamp.x*l.wPx,y=stamp.y*l.hPx,isWax=stamp.material==='wax';
     ctx.save();ctx.translate(x,y);ctx.rotate(stamp.rotation*Math.PI/180);ctx.globalAlpha=stamp.opacity/100;ctx.strokeStyle=stamp.color;ctx.fillStyle=stamp.color;ctx.lineWidth=Math.max(1.5,stamp.size*.022);
     if(isWax){
-      const light=shadeHex(stamp.color,32),deep=shadeHex(stamp.color,-32),imprint=shadeHex(stamp.color,-48);
-      const waxGradient=ctx.createLinearGradient(-w*.34,-h*.42,w*.38,h*.46);
-      waxGradient.addColorStop(0,light);waxGradient.addColorStop(.42,stamp.color);waxGradient.addColorStop(1,deep);
-      ctx.shadowColor='rgba(42,15,10,.38)';ctx.shadowBlur=stamp.size*.075;ctx.shadowOffsetY=stamp.size*.035;
-      traceStampShape(ctx,stamp.shape||'circle',w,h);ctx.fillStyle=waxGradient;ctx.strokeStyle=deep;ctx.lineWidth=Math.max(2,stamp.size*.035);ctx.fill();ctx.stroke();
+      const light=shadeHex(stamp.color,36),deep=shadeHex(stamp.color,-34),phase=(Number(stamp.id)||1)*.73;
+      const waxGradient=ctx.createLinearGradient(-w*.38,-h*.44,w*.40,h*.46);
+      waxGradient.addColorStop(0,light);waxGradient.addColorStop(.43,stamp.color);waxGradient.addColorStop(1,deep);
+      ctx.shadowColor='rgba(35,10,8,.42)';ctx.shadowBlur=stamp.size*.085;ctx.shadowOffsetY=stamp.size*.045;
+      traceWaxBlob(ctx,w,h,phase,stamp.shape||'circle');ctx.fillStyle=waxGradient;ctx.strokeStyle=deep;ctx.lineWidth=Math.max(2,stamp.size*.026);ctx.fill();ctx.stroke();
       ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetY=0;
-      ctx.save();ctx.scale(.86,.86);traceStampShape(ctx,stamp.shape||'circle',w,h);
-      const rim=ctx.createLinearGradient(0,-h*.42,0,h*.42);rim.addColorStop(0,'rgba(255,242,220,.68)');rim.addColorStop(.5,'rgba(255,255,255,.18)');rim.addColorStop(1,'rgba(55,13,13,.42)');
-      ctx.strokeStyle=rim;ctx.lineWidth=Math.max(1.5,stamp.size*.025);ctx.stroke();ctx.restore();
-      if(stamp.border==='ornate'){
-        ctx.fillStyle=light;
-        [-h*.39,h*.39].forEach(yPos=>{ctx.beginPath();ctx.arc(0,yPos,stamp.size*.025,0,Math.PI*2);ctx.fill();});
-      }
-      ctx.fillStyle=imprint;ctx.strokeStyle=imprint;
+      ctx.save();
+      const bowl=ctx.createRadialGradient(-w*.10,-h*.12,stamp.size*.025,0,0,stamp.size*.47);
+      bowl.addColorStop(0,'rgba(70,10,12,.24)');bowl.addColorStop(.62,'rgba(70,10,12,.08)');bowl.addColorStop(1,'rgba(255,230,208,.20)');
+      ctx.fillStyle=bowl;ctx.strokeStyle='rgba(62,10,10,.28)';ctx.lineWidth=Math.max(1,stamp.size*.009);
+      ctx.beginPath();ctx.ellipse(0,0,w*.335,h*.315,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+      ctx.strokeStyle='rgba(255,230,208,.34)';ctx.lineWidth=Math.max(1,stamp.size*.008);
+      ctx.beginPath();ctx.ellipse(-w*.004,-h*.009,w*.328,h*.307,0,0,Math.PI*2);ctx.stroke();
+      const folds=[.34,1.12,2.02,2.88,3.78,4.62,5.45];
+      folds.forEach((a,i)=>{
+        const r1=stamp.size*.43+Math.sin(a*3+phase)*stamp.size*.014,r2=stamp.size*.34+Math.cos(a*4+phase)*stamp.size*.014;
+        const x1=Math.cos(a)*r1,y1=Math.sin(a)*r1,x2=Math.cos(a+.12)*r2,y2=Math.sin(a+.12)*r2;
+        const cx=Math.cos(a+.06)*(r1+r2)*.5+Math.sin(phase+i)*stamp.size*.022;
+        const cy=Math.sin(a+.06)*(r1+r2)*.5+Math.cos(phase+i)*stamp.size*.022;
+        ctx.beginPath();ctx.moveTo(x1,y1);ctx.quadraticCurveTo(cx,cy,x2,y2);
+        ctx.strokeStyle='rgba(68,9,10,.26)';ctx.lineWidth=Math.max(.8,stamp.size*.012);ctx.stroke();
+        ctx.translate(-.5,-.6);ctx.strokeStyle='rgba(255,229,205,.32)';ctx.lineWidth=Math.max(.5,stamp.size*.006);ctx.stroke();ctx.translate(.5,.6);
+      });
+      ctx.restore();
+      ctx.fillStyle=shadeHex(stamp.color,-52);ctx.strokeStyle=shadeHex(stamp.color,-52);
     }else{
       if(stamp.border==='dashed')ctx.setLineDash([stamp.size*.07,stamp.size*.045]);
       else if(stamp.border==='dotted')ctx.setLineDash([stamp.size*.018,stamp.size*.055]);
@@ -817,15 +913,20 @@ Hello, world!
     const mainSize=Math.max(8,stamp.size*(Number(stamp.textScale||14)/100));
     ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`bold ${mainSize}px "${font}"`;
     if('letterSpacing' in ctx)ctx.letterSpacing=`${Number(stamp.tracking)||0}px`;
-    if(isWax){ctx.shadowColor='rgba(255,226,205,.42)';ctx.shadowBlur=1;ctx.shadowOffsetY=-1;}
     const lines=stampTextLines(ctx,stamp.text,w*.62,3),lineH=mainSize*1.08;
     const centerY=stamp.subtext? -h*.025 : 0;
-    lines.forEach((line,index)=>ctx.fillText(line,0,centerY+(index-(lines.length-1)/2)*lineH,w*.68));
+    lines.forEach((line,index)=>{
+      const y=centerY+(index-(lines.length-1)/2)*lineH;
+      if(isWax)drawWaxGlyph(ctx,line,0,y,w*.68,stamp);else ctx.fillText(line,0,y,w*.68);
+    });
     ctx.font=`bold ${Math.max(7,stamp.size*.075)}px "${font}"`;
-    if(stamp.subtext)ctx.fillText(String(stamp.subtext).toUpperCase(),0,h*.265,w*.68);
+    if(stamp.subtext){
+      const sub=String(stamp.subtext).toUpperCase();
+      if(isWax)drawWaxGlyph(ctx,sub,0,h*.265,w*.68,stamp);else ctx.fillText(sub,0,h*.265,w*.68);
+    }
     if(stamp.symbol&&stamp.symbol!=='none'){
       ctx.font=`${Math.max(10,stamp.size*.16)}px Georgia,serif`;
-      ctx.fillText(stamp.symbol,0,-h*.285,w*.30);
+      if(isWax)drawWaxGlyph(ctx,stamp.symbol,0,-h*.285,w*.30,stamp);else ctx.fillText(stamp.symbol,0,-h*.285,w*.30);
     }
     ctx.restore();
   }

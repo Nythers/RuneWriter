@@ -186,8 +186,10 @@
   .secondary-panel .tool-disclosure{border-top:0}
   .secondary-panel .tool-disclosure>summary{padding-top:0}
   .tertiary-panel .stamp-tools{margin-top:6px}
-  .tertiary-panel .stamp-actions{display:grid;grid-template-columns:1fr 1fr}
-  .tertiary-panel .stamp-actions #removeStampBtn{grid-column:1/-1}
+  .stamp-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .stamp-actions #removeStampBtn{grid-column:1/-1}
+  .stamp-actions{margin:0 0 12px}
+  .stamp-actions+.hint{margin:-4px 0 14px}
   .primary-tab:focus-visible,.secondary-tab:focus-visible,.tertiary-tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   @media(max-width:650px){
     aside{flex:0 0 46%;height:46%;max-height:46%;gap:10px;padding:10px 10px 14px}
@@ -321,6 +323,7 @@ Hello, world!
         <button class="tertiary-tab" type="button" role="tab" id="subtab-stamp-lettering" aria-controls="subpanel-stamp-lettering" aria-selected="false" data-tabset="stamps" data-tab="lettering">Lettering</button>
         <button class="tertiary-tab" type="button" role="tab" id="subtab-stamp-style" aria-controls="subpanel-stamp-style" aria-selected="false" data-tabset="stamps" data-tab="style">Style</button>
       </nav>
+      <div class="row field stamp-actions"><button class="btn primary" id="addStampBtn" type="button">Add text seal</button><button class="btn" id="randomizeWaxBtn" type="button">Randomize wax</button><button class="btn" id="removeStampBtn" type="button">Remove selected</button></div><p class="hint">Select an existing seal to edit it. Drag seals to position them. Multiple seals and image stamps are supported and included in PDF and PNG exports.</p>
       <div class="tertiary-panel" role="tabpanel" id="subpanel-stamp-build" aria-labelledby="subtab-stamp-build" data-panel-set="stamps" data-panel="build"><div class="field"><label for="stampImage">Upload stamp image</label><input id="stampImage" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml"></div><div class="field"><label for="stampPreset">Seal preset</label><select id="stampPreset">
             <option value="official">Official · approval</option><option value="royal">Royal · decree</option><option value="arcane">Arcane · enchanted</option><option value="archive">Archive · records</option><option value="guild">Guild · craft mark</option><option value="wax">Candle wax · raised seal</option><option value="custom">Custom design</option>
           </select></div><div class="field"><label for="stampMaterial">Material</label><select id="stampMaterial"><option value="ink">Ink impression</option><option value="wax">Candle wax</option></select></div></div>
@@ -346,7 +349,7 @@ Hello, world!
             
             <div class="field"><label for="stampOpacity">Ink opacity</label><input id="stampOpacity" type="range" min="20" max="100" value="72"></div>
             <div class="field"><label for="stampRotation">Rotation</label><input id="stampRotation" type="range" min="-35" max="35" value="-12"></div>
-          </div><div class="row field stamp-actions"><button class="btn primary" id="addStampBtn" type="button">Add text seal</button><button class="btn" id="randomizeWaxBtn" type="button">Randomize wax</button><button class="btn" id="removeStampBtn" type="button">Remove selected</button></div><p class="hint">Select an existing seal to edit it. Drag seals to position them. Multiple seals and image stamps are supported and included in PDF and PNG exports.</p></div>
+          </div></div>
     </div>
   </section>
 </aside>

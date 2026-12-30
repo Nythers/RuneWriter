@@ -289,7 +289,7 @@ Hello, world!
             <div class="field"><label for="stampShape">Seal shape</label><select id="stampShape"><option value="circle">Circle</option><option value="oval">Oval</option><option value="square">Square</option><option value="shield">Shield</option><option value="banner">Banner</option></select></div>
             <div class="field"><label for="stampBorder">Border style</label><select id="stampBorder"><option value="double">Double ring</option><option value="solid">Solid</option><option value="dashed">Dashed</option><option value="dotted">Dotted</option><option value="ornate">Ornate</option></select></div>
             <div class="field"><label for="stampSymbol">Emblem</label><select id="stampSymbol"><option value="✦">Four-point star</option><option value="✧">Outlined star</option><option value="❖">Diamond</option><option value="⚜">Fleur-de-lis</option><option value="✠">Cross</option><option value="☼">Sun</option><option value="☾">Moon</option><option value="⚒">Hammer</option><option value="none">No emblem</option></select></div>
-            <div class="field"><label for="stampFont">Lettering</label><select id="stampFont"><option value="Georgia">Classic serif</option><option value="Palatino Linotype">Inscription</option><option value="Trebuchet MS">Modern</option><option value="Courier New">Typewriter</option><option value="Arial Black">Bold sans</option></select></div>
+            <div class="field"><label for="stampFont">Lettering</label><select id="stampFont"><option value="Georgia">Classic serif</option><option value="RuneWriterElf">Elf · Tengwar Annatar</option><option value="RuneWriterHumblewood">Humblewood · HPPHumblescratch</option><option value="Palatino Linotype">Inscription</option><option value="Trebuchet MS">Modern</option><option value="Courier New">Typewriter</option><option value="Arial Black">Bold sans</option></select></div>
             <div class="field"><label for="stampColor">Ink / wax color</label><input id="stampColor" type="color" value="#8b2525"></div>
             <div class="field"><label for="stampSize">Diameter</label><input id="stampSize" type="range" min="48" max="150" value="104"></div>
             <div class="field"><label for="stampTextScale">Main text size</label><input id="stampTextScale" type="range" min="8" max="22" value="14"></div>
@@ -776,6 +776,22 @@ Hello, world!
       notify('Could not load that secondary font. The main lettering will be used instead.');
     }
   }
+  async function prepareStampMainFont(){
+    const family=els.stampFont.value;
+    try{
+      if(family==='RuneWriterElf') await ensureBuiltInFont('elf');
+      else if(family==='RuneWriterHumblewood') await ensureBuiltInFont('humblewood');
+      await document.fonts.load(`${Math.max(8,Number(els.stampSize.value)*(Number(els.stampTextScale.value||14)/100))}px "${family}"`,els.stampText.value||' ');
+      if(els.stampFont.value===family)updateSelectedStampFromControls();
+    }catch(error){
+      console.error('RuneWriter main stamp font failed:',error);
+      if(els.stampFont.value===family){
+        els.stampFont.value='Georgia';
+        updateSelectedStampFromControls();
+        notify('Could not load that stamp font. Classic serif will be used instead.');
+      }
+    }
+  }
   function stampSettingsFromControls(){
     return {
       material:els.stampMaterial.value,
@@ -1217,7 +1233,8 @@ async function loadFont(file){
   els.removeStampBtn.addEventListener('click',()=>{if(selectedStampId===null){notify('Select a stamp on the page first.');return;}stamps=stamps.filter(s=>s.id!==selectedStampId);selectedStampId=null;renderPreview();notify('Stamp removed.');});
   [els.stampMaterial,els.stampText,els.stampSubtext,els.stampSubtextCase,els.stampSubtextScale,els.stampSubtextTracking,els.stampSubtextOffset,els.stampShape,els.stampBorder,els.stampSymbol,els.stampFont,els.stampColor,els.stampSize,els.stampTextScale,els.stampTracking,els.stampOpacity,els.stampRotation].forEach(el=>el.addEventListener('input',updateSelectedStampFromControls));
   els.stampSubtextFont.addEventListener('change',prepareStampSubtextFont);
-  [els.stampMaterial,els.stampSubtextCase,els.stampShape,els.stampBorder,els.stampSymbol,els.stampFont].forEach(el=>el.addEventListener('change',updateSelectedStampFromControls));
+  [els.stampMaterial,els.stampSubtextCase,els.stampShape,els.stampBorder,els.stampSymbol].forEach(el=>el.addEventListener('change',updateSelectedStampFromControls));
+  els.stampFont.addEventListener('change',prepareStampMainFont);
   els.writeBtn.addEventListener('click',toggleQuillWriting);
   els.restartWriteBtn.addEventListener('click',()=>beginQuillWriting(true));
   [els.paperStyle,els.inkStyle].forEach(el=>el.addEventListener('change',renderPreview));

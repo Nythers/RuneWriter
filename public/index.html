@@ -165,6 +165,8 @@
 
   .built-in-font-field{margin-bottom:11px}
 
+  /* Batched color-input preview overrides only the visible glyph paint. */
+  #previewPages.ink-color-preview .paper-body .ink-char{color:var(--rw-preview-ink-color)!important;text-shadow:var(--rw-preview-ink-shadow,none)!important}
   /* Organized settings navigation */
   aside{display:flex;flex-direction:column;gap:14px;padding:14px 14px 24px}
   .primary-tabs{position:sticky;top:-14px;z-index:4;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:7px 0 9px;background:#15181a;border-bottom:1px solid var(--line)}
@@ -542,7 +544,6 @@ Hello, world!
       const inkRise=hasInkTreatment?(seeded(lineSeed+index*333+3)-.5)*(.55*strength):0;
       const wobble=handwritingOffset(index,chars.length,layout,lineSeed);
       span.style.opacity=String(opacity);
-      span.dataset.inkVariation=String(variation);
       span.style.color=colorWithVariation(layout.color,variation);
       span.style.transform=`translateY(${(inkRise+wobble.y).toFixed(2)}px) rotate(${(inkRotate+wobble.angle).toFixed(3)}deg)`;
       if(hasInkTreatment){
@@ -1053,6 +1054,9 @@ Hello, world!
     ctx.restore();
   }
   function renderPreview(){
+    els.previewPages.classList.remove('ink-color-preview');
+    els.previewPages.style.removeProperty('--rw-preview-ink-color');
+    els.previewPages.style.removeProperty('--rw-preview-ink-shadow');
     resetQuillWriting();
     const layout = makeLayout();
     currentLayout = layout;
@@ -1310,13 +1314,12 @@ async function loadFont(file){
     const strength=layout?layout.inkStrength/100:0;
     const faded=layout&&layout.inkStyle==='faded';
     const blur=hasInkTreatment?(.24+.42*strength)*(faded?1.35:1):0;
-    els.previewPages.querySelectorAll('.paper-body .ink-char').forEach(span=>{
-      const variation=Number(span.dataset.inkVariation)||0;
-      span.style.color=colorWithVariation(color,variation);
-      span.style.textShadow=hasInkTreatment
-        ?`0 0 ${blur.toFixed(2)}px ${color}88, .12px .18px ${(blur*.6).toFixed(2)}px ${color}44`
-        :'';
-    });
+    const shadow=hasInkTreatment
+      ?`0 0 ${blur.toFixed(2)}px color-mix(in srgb, ${color} 53%, transparent), .12px .18px ${(blur*.6).toFixed(2)}px color-mix(in srgb, ${color} 27%, transparent)`
+      :'none';
+    els.previewPages.style.setProperty('--rw-preview-ink-color',color);
+    els.previewPages.style.setProperty('--rw-preview-ink-shadow',shadow);
+    els.previewPages.classList.add('ink-color-preview');
   }
   function previewStampInkColor(color){
     const stamp=stamps.find(item=>item.id===selectedStampId);

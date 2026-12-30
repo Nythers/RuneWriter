@@ -278,7 +278,7 @@ Hello, world!
           <details class="advanced-settings">
             <summary>Secondary wording style</summary>
             <div class="stamp-tools">
-              <div class="field"><label for="stampSubtextFont">Lettering</label><select id="stampSubtextFont"><option value="match">Use main lettering</option><option value="Georgia">Classic serif</option><option value="Palatino Linotype">Inscription</option><option value="Trebuchet MS">Modern</option><option value="Courier New">Typewriter</option><option value="Arial Black">Bold sans</option></select></div>
+              <div class="field"><label for="stampSubtextFont">Lettering</label><select id="stampSubtextFont"><option value="match">Use main lettering</option><option value="Georgia">Classic serif</option><option value="RuneWriterElf">Elf · Tengwar Annatar</option><option value="RuneWriterHumblewood">Humblewood · HPPHumblescratch</option><option value="Palatino Linotype">Inscription</option><option value="Trebuchet MS">Modern</option><option value="Courier New">Typewriter</option><option value="Arial Black">Bold sans</option></select></div>
               <div class="field"><label for="stampSubtextCase">Text case</label><select id="stampSubtextCase"><option value="upper">UPPERCASE</option><option value="original">As typed</option><option value="lower">lowercase</option><option value="title">Title Case</option></select></div>
               <div class="field"><label for="stampSubtextScale">Text size</label><input id="stampSubtextScale" type="range" min="4" max="14" step="0.5" value="7.5"></div>
               <div class="field"><label for="stampSubtextTracking">Letter spacing</label><input id="stampSubtextTracking" type="range" min="0" max="4" step="0.25" value="1"></div>
@@ -759,6 +759,23 @@ Hello, world!
       default: return value.toUpperCase();
     }
   }
+  async function prepareStampSubtextFont(){
+    const family=els.stampSubtextFont.value;
+    try{
+      if(family==='RuneWriterElf') await ensureBuiltInFont('elf');
+      else if(family==='RuneWriterHumblewood') await ensureBuiltInFont('humblewood');
+      if(family!=='match'){
+        const size=Math.max(8,Number(els.stampSize.value)*(Number(els.stampSubtextScale.value||7.5)/100));
+        await document.fonts.load(`${size}px "${family}"`,els.stampSubtext.value||' ');
+      }
+      updateSelectedStampFromControls();
+    }catch(error){
+      console.error('RuneWriter secondary stamp font failed:',error);
+      els.stampSubtextFont.value='match';
+      updateSelectedStampFromControls();
+      notify('Could not load that secondary font. The main lettering will be used instead.');
+    }
+  }
   function stampSettingsFromControls(){
     return {
       material:els.stampMaterial.value,
@@ -1198,8 +1215,9 @@ async function loadFont(file){
   els.stampPreset.addEventListener('change',()=>{if(els.stampPreset.value!=='custom')applyStampPreset(els.stampPreset.value);});
   els.stampImage.addEventListener('change',()=>{const file=els.stampImage.files&&els.stampImage.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{const stamp={id:stampIdCounter++,type:'image',src:String(reader.result),image:new Image(),page:0,x:.82,y:.84,size:Number(els.stampSize.value)*1.35,opacity:Number(els.stampOpacity.value),rotation:Number(els.stampRotation.value)};stamp.image.src=stamp.src;stamps.push(stamp);selectedStampId=stamp.id;renderPreview();notify('Image stamp added. Drag it onto the paper to position it.');};reader.readAsDataURL(file);els.stampImage.value='';});
   els.removeStampBtn.addEventListener('click',()=>{if(selectedStampId===null){notify('Select a stamp on the page first.');return;}stamps=stamps.filter(s=>s.id!==selectedStampId);selectedStampId=null;renderPreview();notify('Stamp removed.');});
-  [els.stampMaterial,els.stampText,els.stampSubtext,els.stampSubtextFont,els.stampSubtextCase,els.stampSubtextScale,els.stampSubtextTracking,els.stampSubtextOffset,els.stampShape,els.stampBorder,els.stampSymbol,els.stampFont,els.stampColor,els.stampSize,els.stampTextScale,els.stampTracking,els.stampOpacity,els.stampRotation].forEach(el=>el.addEventListener('input',updateSelectedStampFromControls));
-  [els.stampMaterial,els.stampSubtextFont,els.stampSubtextCase,els.stampShape,els.stampBorder,els.stampSymbol,els.stampFont].forEach(el=>el.addEventListener('change',updateSelectedStampFromControls));
+  [els.stampMaterial,els.stampText,els.stampSubtext,els.stampSubtextCase,els.stampSubtextScale,els.stampSubtextTracking,els.stampSubtextOffset,els.stampShape,els.stampBorder,els.stampSymbol,els.stampFont,els.stampColor,els.stampSize,els.stampTextScale,els.stampTracking,els.stampOpacity,els.stampRotation].forEach(el=>el.addEventListener('input',updateSelectedStampFromControls));
+  els.stampSubtextFont.addEventListener('change',prepareStampSubtextFont);
+  [els.stampMaterial,els.stampSubtextCase,els.stampShape,els.stampBorder,els.stampSymbol,els.stampFont].forEach(el=>el.addEventListener('change',updateSelectedStampFromControls));
   els.writeBtn.addEventListener('click',toggleQuillWriting);
   els.restartWriteBtn.addEventListener('click',()=>beginQuillWriting(true));
   [els.paperStyle,els.inkStyle].forEach(el=>el.addEventListener('change',renderPreview));
